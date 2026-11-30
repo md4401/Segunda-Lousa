@@ -39,5 +39,5 @@ export default async function PrimeirosPassos({ searchParams }: { searchParams: 
     if (s) draft = { ...draft, school: { kind: "catalog", id: s.id, name: s.name, city: s.city, uf: s.uf, neighborhood: s.neighborhood } };
   } else if (!draft.school && org?.schoolManual && org.city && org.uf) draft = { ...draft, school: { kind: "manual", name: org.name, city: org.city, uf: org.uf } };
 
-  return <Wizard initial={draft} linkedName={linkedName} knownClasses={knownClasses} editing={editing} />;
+  return <Wizard initial={draft} linkedName={linkedName} knownClasses={knownClasses} editing={editing} firstName={ctx.user.name.trim().split(/\s+/)[0] ?? ""} />;
 }

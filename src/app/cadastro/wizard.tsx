@@ -3,17 +3,26 @@ import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { Logo } from "@/components/logo";
 import { saveDraftAction, finishOnboardingAction } from "./actions";
+import { logoutAction } from "@/lib/auth-actions";
 import { createDemoClassAction } from "@/app/app/turmas/actions";
 import { SUBJECTS, subjectLabel, normalize } from "@/lib/taxonomy";
 import { GRADE_GROUPS, LETTERS, UFS, className, flatten, reconcile, stepProblem, summarize, type Draft, type SchoolChoice } from "@/lib/core/onboarding";
 
 type Hit = { id: string; name: string; city: string; uf: string; neighborhood: string | null; dependency: string | null };
-type Props = { initial: Draft; linkedName: string | null; knownClasses: Record<string, string[]>; editing: boolean };
+type Props = { initial: Draft; linkedName: string | null; knownClasses: Record<string, string[]>; editing: boolean; firstName: string };
 
-export function Wizard({ initial, linkedName, knownClasses, editing }: Props) {
+function Bot({ children, as: As = "p" }: { children: React.ReactNode; as?: "p" | "h1" }) {
+  return <div className="wz-row"><span className="wz-avatar" aria-hidden>✦</span><As className="wz-bot">{children}</As></div>;
+}
+function Me({ children, onEdit }: { children: React.ReactNode; onEdit: () => void }) {
+  return <div className="wz-row wz-me"><button type="button" className="wz-edit" onClick={onEdit}>Editar</button><p className="wz-bubble">{children}</p></div>;
+}
+
+export function Wizard({ initial, linkedName, knownClasses, editing, firstName }: Props) {
   const [d, setD] = useState<Draft>(initial);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const [finishing, setFinishing] = useState(false);
   const topRef = useRef<HTMLHeadingElement>(null);
   const step = d.step;
 
@@ -31,41 +40,77 @@ export function Wizard({ initial, linkedName, knownClasses, editing }: Props) {
     go((step + 1) as 2 | 3 | 4);
   };
   const finish = () => {
-    setError(null);
-    start(async () => { const r = await finishOnboardingAction(d); if (r?.error) setError(r.error); });
+    setError(null); setFinishing(true);
+    start(async () => { const r = await finishOnboardingAction(d); if (r?.error) { setError(r.error); setFinishing(false); } });
   };
   const titles = ["Escolha seu colégio", "O que você ensina?", "Séries e turmas", "Confira e conclua"];
+  const hi = firstName ? `, ${firstName}` : "";
+  const questions = [
+    `Oi${hi}! Eu sou a GizIA, da Segunda Lousa. Vou deixar tudo pronto em poucos passos. Primeiro: em qual escola você dá aula?`,
+    `Me conta${hi}: quais disciplinas você ensina?`,
+    "Anotei. E para quais séries e turmas você dá aula?",
+    "Tudo certo? Confira abaixo e conclua.",
+  ];
+  const sc = d.school;
+  const schoolText = !sc ? "—" : sc.kind === "none" ? "Não dou aula em uma escola fixa" : sc.name;
+  const answers = [
+    schoolText,
+    d.subjects.map(subjectLabel).join(", "),
+    d.subjects.map((sub) => summarize(subjectLabel(sub), flatten({ ...d, subjects: [sub] }).map((x) => x.name))).join(" · "),
+  ];
 
   return (
-    <div className="wiz-shell">
+    <div className="wiz-shell wiz-chat">
       <header className="wiz-top">
-        <div className="mx-auto flex max-w-[34rem] items-center justify-between">
-          {step > 1 ? <button type="button" className="link-btn w-24 text-left" onClick={() => go((step - 1) as 1 | 2 | 3)}>← Voltar</button>
-            : editing ? <Link href="/app/conta" className="link-btn w-24 no-underline">← Voltar</Link> : <span className="w-24" />}
+        <div className="mx-auto flex max-w-[44rem] items-center justify-between gap-3">
           <Logo href="/app" />
-          <span className="w-24 whitespace-nowrap text-right text-sm font-semibold text-ink-soft">{step <= 3 ? `Etapa ${step} de 3` : "Revisão"}</span>
+          <div className="flex min-w-0 items-center gap-2">
+            <div className="wiz-progress !mt-0 w-24 sm:w-40" aria-hidden>{[1, 2, 3].map((n) => <i key={n} data-on={step >= n} />)}</div>
+            <span className="whitespace-nowrap text-sm font-semibold text-ink-soft">{step <= 3 ? `Etapa ${step} de 3` : "Revisão"}</span>
+          </div>
+          <form action={logoutAction}><button type="submit" className="link-btn !text-ink-soft">Sair</button></form>
         </div>
-        <div className="wiz-progress mx-auto max-w-[34rem]" aria-hidden>{[1, 2, 3].map((n) => <i key={n} data-on={step >= n} />)}</div>
       </header>
 
       <main className="wiz-body">
-        <h1 ref={topRef} tabIndex={-1} className="outline-none">{titles[step - 1]}</h1>
-        {step === 1 && <StepSchool d={d} setD={setD} linkedName={linkedName} />}
-        {step === 2 && <StepSubjects d={d} setD={(n) => setD(reconcile(n))} />}
-        {step === 3 && <StepClasses d={d} setD={setD} knownClasses={knownClasses} />}
-        {step === 4 && <Review d={d} go={go} />}
-        {error && <p className="err mt-4" role="alert">{error}</p>}
+        <h1 ref={topRef} tabIndex={-1} className="sr-only outline-none">{titles[step - 1]}</h1>
+        {step < 4 && [1, 2, 3].filter((n) => n < step).map((n) => (
+          <div key={n} className="wz-turn">
+            <Bot>{questions[n - 1]}</Bot>
+            <Me onEdit={() => go(n as 1 | 2 | 3)}>{answers[n - 1]}</Me>
+          </div>))}
+        <div className="wz-turn"><Bot>{questions[step - 1]}</Bot></div>
+        <div className="wz-pane">
+          {step === 1 && <StepSchool d={d} setD={setD} linkedName={linkedName} />}
+          {step === 2 && <StepSubjects d={d} setD={(n) => setD(reconcile(n))} />}
+          {step === 3 && <StepClasses d={d} setD={setD} knownClasses={knownClasses} />}
+          {step === 4 && <Review d={d} go={go} />}
+          {error && <p className="err mt-4" role="alert">{error}</p>}
+        </div>
       </main>
 
       <div className="wiz-bar">
-        <div>
-          {step < 4
-            ? <button type="button" className="btn" onClick={cont} disabled={pending}>Continuar</button>
-            : <button type="button" className="btn" onClick={finish} disabled={pending} aria-busy={pending}>{pending ? "Salvando…" : "Concluir cadastro"}</button>}
-          {step === 1 && !editing && <p className="sticky-note text-center">Seus dados ficam salvos: você pode fechar e voltar de onde parou.</p>}
-          {step === 1 && !editing && <form action={createDemoClassAction} className="text-center"><button type="submit" className="link-btn">Só quer conhecer? Usar uma turma de exemplo</button></form>}
+        <div className="wz-bar-in">
+          <div className="wz-bar-l">
+            {step === 1 && !editing && <form action={createDemoClassAction}><button type="submit" className="wz-pill">Só quer conhecer? Usar uma turma de exemplo</button></form>}
+            {step === 1 && !editing && <p className="sticky-note">Seus dados ficam salvos: você pode fechar e voltar de onde parou.</p>}
+          </div>
+          <div className="wz-bar-r">
+            {step > 1 ? <button type="button" className="btn btn-ghost" onClick={() => go((step - 1) as 1 | 2 | 3)}>← Voltar</button>
+              : editing ? <Link href="/app/conta" className="btn btn-ghost no-underline">← Voltar</Link> : null}
+            {step < 4
+              ? <button type="button" className="btn" onClick={cont} disabled={pending}>Continuar</button>
+              : <button type="button" className="btn" onClick={finish} disabled={pending} aria-busy={pending}>{pending ? "Salvando…" : "Concluir cadastro"}</button>}
+          </div>
         </div>
       </div>
+
+      {finishing && (
+        <div className="wz-welcome" role="status" aria-live="polite">
+          <span className="wz-initials" aria-hidden>{(firstName || "?").slice(0, 1).toUpperCase()}</span>
+          <p className="wz-welcome-t">Bem-vindo(a) à Segunda Lousa{hi}</p>
+          <p className="wz-welcome-s">Preparando seu espaço de trabalho…</p>
+        </div>)}
     </div>
   );
 }
