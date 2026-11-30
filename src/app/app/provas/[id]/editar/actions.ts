@@ -101,7 +101,7 @@ export async function criarQuestoesGizIAAction(assessmentId: string, temas: stri
   if (a.ownerId !== ctx.user.id && ctx.org.role !== "coordinator") return { ok: false, error: "Só quem criou a prova (ou a coordenação) pode editar." };
   const lista = String(temas).split(/[,;\n]+/).map((t) => t.trim()).filter(Boolean).slice(0, 5);
   if (!lista.length) return { ok: false, error: "Escreva o tema das questões." };
-  const qtd = Math.min(Math.max(Math.trunc(Number(n)) || 1, 1), 5);
+  const qtd = Math.min(Math.max(Math.trunc(Number(n)) || 1, 1), 60);
   const items = await db.select().from(assessmentItems).where(eq(assessmentItems.assessmentId, assessmentId));
   if (items.length + qtd > 60) return { ok: false, error: "A prova passaria de 60 questões." };
   let grade = "9"; let subject = "todas";

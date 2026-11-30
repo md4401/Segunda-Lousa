@@ -39,7 +39,7 @@ export default async function Montar({ searchParams }: { searchParams: Promise<{
             <div className="space-y-1.5 text-sm">
               <label className="flex gap-2 font-normal"><input type="radio" name="ia" value="banco" defaultChecked />Só do banco de provas (a GizIA escolhe as melhores)</label>
               <label className="flex gap-2 font-normal"><input type="radio" name="ia" value="completar" disabled={!permitido} />Do banco, e a GizIA cria as que faltarem</label>
-              <label className="flex gap-2 font-normal"><input type="radio" name="ia" value="novas" disabled={!permitido} />Todas criadas pela GizIA (até 15)</label>
+              <label className="flex gap-2 font-normal"><input type="radio" name="ia" value="novas" disabled={!permitido} />Todas criadas pela GizIA</label>
             </div>
             {!permitido && <span className="hint block text-amber">Para a GizIA criar questões, ative a permissão em <Link href="/app/conta">Minha conta</Link> (“Permitir que a GizIA crie questões novas”).</span>}
             <span className="hint">Questões criadas pela GizIA ficam só na sua escola e vêm marcadas para você conferir o gabarito. Gasta créditos (1.000 tokens = 1 crédito; você tem {CREDITOS_POR_DIA} por dia).</span></fieldset>)}

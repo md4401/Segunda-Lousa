@@ -166,7 +166,7 @@ export function ExamEditor({ assessmentId, title, instructions, items: initItems
           ) : (
             <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); void criarComGiz(); }}>
               <div className="field"><label htmlFor="giz-tema">Sobre qual tema?</label><input id="giz-tema" className="input" value={gizTema} onChange={(e) => setGizTema(e.target.value)} placeholder="Ex.: porcentagem, Machado de Assis" required maxLength={200} /></div>
-              <div className="field"><label htmlFor="giz-n">Quantas questões</label><select id="giz-n" className="input" value={gizN} onChange={(e) => setGizN(Number(e.target.value))}>{[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}</option>)}</select></div>
+              <div className="field"><label htmlFor="giz-n">Quantas questões</label><select id="giz-n" className="input" value={gizN} onChange={(e) => setGizN(Number(e.target.value))}>{[1, 2, 3, 4, 5, 6, 8, 10, 15, 20, 30].map((n) => <option key={n} value={n}>{n}</option>)}</select></div>
               <p className="hint">As questões entram no fim da prova, marcadas “Criada pela GizIA”. Confira enunciado e gabarito antes de aplicar. Gasta créditos.</p>
               {gizMsg && <p className="text-sm text-danger" role="alert">{gizMsg}</p>}
               <div className="flex gap-2"><button className="btn" type="submit" disabled={gizBusy || !gizTema.trim()}>{gizBusy ? "Criando…" : "Criar questões"}</button><button type="button" className="btn btn-ghost" onClick={() => setGizOpen(false)}>Cancelar</button></div>

@@ -125,7 +125,7 @@ export async function criarProvaPorTemas(ctx: Ctx, i: { title?: string; classId?
   }
 
   // Criação de questões novas com IA (só quando o professor habilita)
-  const faltam = modo === "novas" ? Math.min(i.count, 15) : modo === "completar" ? Math.max(0, i.count - picked.length) : 0;
+  const faltam = modo === "novas" ? i.count : modo === "completar" ? Math.max(0, i.count - picked.length) : 0;
   let geradas: { id: string; tema: string }[] = [];
   if (faltam > 0) { const g = await gerarQuestoesIA(ctx, { temas, subject: i.subject, grade: i.grade, n: faltam }); geradas = g.geradas; aviso = g.aviso ?? aviso; }
   if (!picked.length && !geradas.length) return { ok: false, error: aviso ?? "Não encontrei questões liberadas para esses temas. Tente outros termos, mude a disciplina para “Todas”, remova o filtro de bancas ou habilite “Criar com IA”." };
