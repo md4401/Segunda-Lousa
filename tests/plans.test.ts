@@ -5,7 +5,7 @@ import { can, canAccessClass } from "@/lib/core/permissions";
 describe("planos e cotas", () => {
   it("limites do PRD", () => {
     expect(PLANS.free).toMatchObject({ assemblies: 3, classes: 1, cards: 40 });
-    expect(PLANS.teacher).toMatchObject({ assemblies: 30, classes: 12, cards: 350, priceCents: 3990 });
+    expect(PLANS.teacher).toMatchObject({ assemblies: 30, classes: 12, cards: 350, priceCents: 2990 });
   });
   it("ciclo mensal ancorado na data de início", () => {
     const start = cycleStart(new Date("2026-01-15T00:00:00Z"), new Date("2026-11-23T10:00:00Z"));

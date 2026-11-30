@@ -7,10 +7,11 @@ import { env } from "@/lib/env";
 import { notify } from "@/lib/audit";
 import { PLANS } from "@/lib/core/plans";
 
-export type ProviderName = "stripe" | "mock" | "none";
+export type ProviderName = "stripe" | "mercadopago" | "mock" | "none";
 export function providerName(): ProviderName {
   const p = process.env.BILLING_PROVIDER;
   if (p === "stripe" && process.env.STRIPE_SECRET_KEY && process.env.STRIPE_PRICE_PROFESSOR) return "stripe";
+  if (p === "mercadopago" && process.env.MERCADOPAGO_ACCESS_TOKEN) return "mercadopago";
   if (p === "mock" && process.env.NODE_ENV !== "production") return "mock";
   if (p === "mock" && process.env.ALLOW_MOCK_BILLING === "1") return "mock";
   return "none";
@@ -35,6 +36,22 @@ export async function startCheckout(orgId: string, email: string): Promise<{ url
     await db.update(subscriptions).set({ plan: "teacher", status: "active", periodStart: now, periodEnd: new Date(now.getTime() + 30 * 864e5), cancelAtPeriodEnd: false, graceUntil: null, provider: "mock", limits: null }).where(eq(subscriptions.orgId, orgId));
     await db.insert(invoices).values({ orgId, amountCents: PLANS.teacher.priceCents!, status: "paid", description: "Plano Professor — mensal (teste)" });
     return { activated: true };
+  }
+  if (prov === "mercadopago") {
+    // Checkout Pro: pagamento do mês (30 dias de acesso). O webhook confirma consultando o pagamento direto na API do Mercado Pago.
+    const res = await fetch("https://api.mercadopago.com/checkout/preferences", {
+      method: "POST", headers: { Authorization: `Bearer ${process.env.MERCADOPAGO_ACCESS_TOKEN}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        items: [{ id: "plano-professor", title: "Segunda Lousa — Plano Professor (30 dias)", quantity: 1, currency_id: "BRL", unit_price: PLANS.teacher.priceCents! / 100 }],
+        payer: { email }, external_reference: orgId, metadata: { orgId },
+        notification_url: `${env.appUrl()}/api/billing/mercadopago`,
+        back_urls: { success: `${env.appUrl()}/app/plano?ok=1`, pending: `${env.appUrl()}/app/plano?ok=1`, failure: `${env.appUrl()}/app/plano?cancel=1` },
+        auto_return: "approved", statement_descriptor: "SEGUNDA LOUSA",
+      }),
+    });
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok || !j.init_point) { console.error("Mercado Pago falhou", res.status, JSON.stringify(j).slice(0, 300)); return { error: "Não foi possível abrir o pagamento agora. Tente novamente em instantes." }; }
+    return { url: j.init_point as string };
   }
   const s = await stripe("checkout/sessions", {
     mode: "subscription", "line_items[0][price]": process.env.STRIPE_PRICE_PROFESSOR!, "line_items[0][quantity]": "1",
@@ -114,5 +131,37 @@ export async function handleStripeEvent(ev: StripeEvent) {
       break;
     }
   }
+  return { ok: true };
+}
+
+/* ---------- Mercado Pago ---------- */
+export function verifyMercadoPagoSignature(o: { xSignature: string; xRequestId: string; dataId: string; secret: string }) {
+  const parts = Object.fromEntries(o.xSignature.split(",").map((p) => p.trim().split("=") as [string, string]));
+  if (!parts.ts || !parts.v1) return false;
+  const manifest = `id:${o.dataId.toLowerCase()};request-id:${o.xRequestId};ts:${parts.ts};`;
+  const expected = crypto.createHmac("sha256", o.secret).update(manifest).digest("hex");
+  return parts.v1.length === expected.length && crypto.timingSafeEqual(Buffer.from(parts.v1), Buffer.from(expected));
+}
+
+/** Confirma um pagamento consultando a API (não confia no corpo da notificação) e libera 30 dias do plano Professor. Idempotente por pagamento. */
+export async function handleMercadoPagoPayment(paymentId: string) {
+  const res = await fetch(`https://api.mercadopago.com/v1/payments/${encodeURIComponent(paymentId)}`, { headers: { Authorization: `Bearer ${process.env.MERCADOPAGO_ACCESS_TOKEN}` } });
+  if (!res.ok) throw new Error(`Mercado Pago ${res.status}`);
+  const pay = await res.json() as { id: number; status: string; external_reference?: string; transaction_amount?: number; currency_id?: string };
+  const orgId = pay.external_reference;
+  if (!orgId || !/^[0-9a-f-]{36}$/i.test(orgId)) return { ignored: true };
+  if (pay.status !== "approved") return { pending: pay.status };
+  if ((pay.transaction_amount ?? 0) + 0.001 < PLANS.teacher.priceCents! / 100) return { ignored: "valor menor que o plano" };
+  const inserted = await db.insert(billingEvents).values({ id: `mp-pay-${pay.id}`, orgId, type: "mercadopago.payment.approved", payload: pay as unknown as object }).onConflictDoNothing().returning({ id: billingEvents.id });
+  if (!inserted.length) return { duplicate: true };
+  const [sub] = await db.select().from(subscriptions).where(eq(subscriptions.orgId, orgId)).limit(1);
+  if (!sub) return { ignored: "sem assinatura" };
+  const now = new Date();
+  // Renovação antecipada soma 30 dias ao fim do período atual, sem perder dias já pagos.
+  const base = sub.plan === "teacher" && sub.status !== "canceled" && sub.periodEnd > now ? sub.periodEnd : now;
+  await db.update(subscriptions).set({ plan: "teacher", status: "active", provider: "mercadopago", providerRef: String(pay.id), periodStart: base === now ? now : sub.periodStart, periodEnd: new Date(base.getTime() + 30 * 864e5), cancelAtPeriodEnd: false, graceUntil: null, limits: null }).where(eq(subscriptions.orgId, orgId));
+  await db.insert(invoices).values({ orgId, amountCents: Math.round((pay.transaction_amount ?? 0) * 100), status: "paid", description: "Plano Professor — 30 dias (Mercado Pago)" });
+  const u = (await db.select({ u: memberships.userId }).from(memberships).where(eq(memberships.orgId, orgId)).limit(1))[0]?.u;
+  if (u) await notify(u, "pagamento", "Pagamento confirmado", "Seu plano Professor está ativo por mais 30 dias.", "/app/plano");
   return { ok: true };
 }

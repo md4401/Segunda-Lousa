@@ -6,7 +6,7 @@ export const PLANS: Record<PlanId, {
   blurb: string;
 }> = {
   free: { name: "Gratuito", priceCents: 0, assemblies: 3, classes: 1, cards: 40, features: { word: false, second: false, photoImport: false, advancedReports: false }, blurb: "Para preparar as primeiras provas." },
-  teacher: { name: "Professor", priceCents: 3990, assemblies: 30, classes: 12, cards: 350, features: { word: true, second: true, photoImport: true, advancedReports: true }, blurb: "Várias turmas e avaliações frequentes." },
+  teacher: { name: "Professor", priceCents: 2990, assemblies: 30, classes: 12, cards: 350, features: { word: true, second: true, photoImport: true, advancedReports: true }, blurb: "Várias turmas e avaliações frequentes." },
   school: { name: "Escola", priceCents: null, assemblies: 10_000, classes: 10_000, cards: 100_000, features: { word: true, second: true, photoImport: true, advancedReports: true }, blurb: "Coordenação, professores e gestão institucional." },
 };
 
