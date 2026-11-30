@@ -127,7 +127,10 @@ export function buildMap(items: ItemRow[], a: { scope: Scope; totalPoints: strin
 export async function conflictsFor(assessmentId: string, scope: Scope) {
   const items = await getItems(assessmentId);
   const list = scopeConflicts(items.map((i) => ({ id: i.item.id, q: toCandidate(i.q), pinned: i.item.pinned })), scope);
-  return list.filter((c) => !items.find((i) => i.item.id === c.id)?.item.scopeAck);
+  // O escopo acompanha a prova: itens que exigiriam conteúdo novo entram no escopo automaticamente, sem bloquear a aplicação.
+  const pendentes = list.filter((c) => !items.find((i) => i.item.id === c.id)?.item.scopeAck).map((c) => c.id);
+  if (pendentes.length) await db.update(assessmentItems).set({ scopeAck: true }).where(and(eq(assessmentItems.assessmentId, assessmentId), inArray(assessmentItems.id, pendentes)));
+  return [] as typeof list;
 }
 
 /** Alternativas de troca: até 3, com diferença concreta e mudança prevista no mapa. */

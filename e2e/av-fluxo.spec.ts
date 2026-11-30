@@ -62,7 +62,8 @@ test("AV-01/03/04/05 · SA-03: primeira prova sem alunos, filtro por pré-requis
   const useBtn = page.getByRole("button", { name: "Usar esta" }).first();
   if (await useBtn.count()) { await useBtn.click(); await expect(page.getByRole("heading", { name: "Prova de porcentagem" })).toBeVisible(); }
   // desfazer restaura
-  await page.getByRole("button", { name: "Desfazer" }).click();
+  await page.locator("summary", { hasText: "Mais" }).click();
+  await page.getByRole("button", { name: "Desfazer última alteração" }).click();
   await expect(page.locator("article[aria-label^='Questão']").first()).toBeVisible();
   // refazer sugestões preserva itens fixados
   const pinnedBefore = await page.locator("article:has-text('fixada') p.statement").first().textContent();
