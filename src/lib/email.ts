@@ -2,6 +2,14 @@ import "server-only";
 import { db } from "@/db";
 import { events } from "@/db/schema";
 
+/** Aceita o remetente colado com aspas ou espaços extras no painel (ex.: "Nome <a@b.com>") e valida o formato. */
+export function remetente() {
+  const raw = (process.env.EMAIL_FROM ?? "").trim().replace(/^["'`]+|["'`]+$/g, "").trim();
+  if (/^[^<>]+<[^<>\s@]+@[^<>\s@]+\.[^<>\s@]+>$/.test(raw) || /^[^<>\s@]+@[^<>\s@]+\.[^<>\s@]+$/.test(raw)) return raw;
+  if (raw) console.error(`EMAIL_FROM inválido ("${raw}"). Use: Nome <usuario@dominio-verificado.com>`);
+  return "Segunda Lousa <onboarding@resend.dev>";
+}
+
 export async function sendMail(opts: { to: string; subject: string; html: string; text?: string }) {
   const key = process.env.RESEND_API_KEY;
   if (!key) {
@@ -14,7 +22,7 @@ export async function sendMail(opts: { to: string; subject: string; html: string
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from: process.env.EMAIL_FROM ?? "Segunda Lousa <onboarding@resend.dev>", to: opts.to, subject: opts.subject, html: opts.html, text: opts.text }),
+    body: JSON.stringify({ from: remetente(), to: opts.to, subject: opts.subject, html: opts.html, text: opts.text }),
   });
   if (!res.ok) { console.error("Resend falhou", res.status, await res.text()); return { sent: false as const }; }
   return { sent: true as const };
