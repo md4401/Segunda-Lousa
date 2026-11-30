@@ -6,7 +6,7 @@ import { saveDraftAction, finishOnboardingAction } from "./actions";
 import { logoutAction } from "@/lib/auth-actions";
 import { createDemoClassAction } from "@/app/app/turmas/actions";
 import { SUBJECTS, subjectLabel, normalize } from "@/lib/taxonomy";
-import { GRADE_GROUPS, LETTERS, UFS, className, flatten, reconcile, stepProblem, summarize, type Draft, type SchoolChoice } from "@/lib/core/onboarding";
+import { GRADE_GROUPS, LETTERS, UFS, COUNTRIES, MATERIALS, className, flatten, reconcile, stepProblem, profileProblem, phoneProblem, maskPhoneBR, summarize, type Draft, type SchoolChoice } from "@/lib/core/onboarding";
 
 type Hit = { id: string; name: string; city: string; uf: string; neighborhood: string | null; dependency: string | null };
 type Props = { initial: Draft; linkedName: string | null; knownClasses: Record<string, string[]>; editing: boolean; firstName: string };
@@ -18,6 +18,9 @@ function Me({ children, onEdit }: { children: React.ReactNode; onEdit: () => voi
   return <div className="wz-row wz-me"><button type="button" className="wz-edit" onClick={onEdit}>Editar</button><p className="wz-bubble">{children}</p></div>;
 }
 
+type Step = 1 | 2 | 3 | 4 | 5 | 6;
+const TITLES = ["Confirme seu perfil", "O que você ensina?", "Séries e turmas", "Materiais que você usa", "Escolha seu colégio", "Seu telefone"];
+
 export function Wizard({ initial, linkedName, knownClasses, editing, firstName }: Props) {
   const [d, setD] = useState<Draft>(initial);
   const [error, setError] = useState<string | null>(null);
@@ -25,38 +28,46 @@ export function Wizard({ initial, linkedName, knownClasses, editing, firstName }
   const [finishing, setFinishing] = useState(false);
   const topRef = useRef<HTMLHeadingElement>(null);
   const step = d.step;
+  const LAST: Step = 6;
 
-  const go = useCallback((to: 1 | 2 | 3 | 4, next?: Draft) => {
+  const go = useCallback((to: Step, next?: Draft) => {
     const nd = { ...(next ?? d), step: to } as Draft;
     setD(nd); setError(null);
     start(async () => { await saveDraftAction(nd); });
     requestAnimationFrame(() => { topRef.current?.focus(); window.scrollTo({ top: 0 }); });
   }, [d]);
 
+  const problem = (st: Step): string | null => st === 1 ? profileProblem(d) : st === 2 ? stepProblem(d, 2) : st === 3 ? stepProblem(d, 3) : st === 4 ? null : st === 5 ? stepProblem(d, 1) : phoneProblem(d);
   const cont = () => {
-    if (step === 4) return;
-    const p = stepProblem(d, step as 1 | 2 | 3);
+    if (step === LAST) return;
+    const p = problem(step);
     if (p) { setError(p); return; }
-    go((step + 1) as 2 | 3 | 4);
+    go((step + 1) as Step);
   };
   const finish = () => {
+    const p = problem(LAST);
+    if (p) { setError(p); return; }
     setError(null); setFinishing(true);
     start(async () => { const r = await finishOnboardingAction(d); if (r?.error) { setError(r.error); setFinishing(false); } });
   };
-  const titles = ["Escolha seu colégio", "O que você ensina?", "Séries e turmas", "Confira e conclua"];
-  const hi = firstName ? `, ${firstName}` : "";
+  const nm = (d.name ?? "").trim().split(/\s+/)[0] || firstName;
+  const hi = nm ? `, ${nm}` : "";
   const questions = [
-    `Oi${hi}! Eu sou a GizIA, da Segunda Lousa. Vou deixar tudo pronto em poucos passos. Primeiro: em qual escola você dá aula?`,
+    `Oi${hi}! Eu sou a GizIA, da Segunda Lousa. Já tenho seu nome e seu país. Confere?`,
     `Me conta${hi}: quais disciplinas você ensina?`,
     "Anotei. E para quais séries e turmas você dá aula?",
-    "Tudo certo? Confira abaixo e conclua.",
+    "E quais materiais você gosta de usar em sala de aula? Pode escolher mais de um.",
+    "Agora me conta: em qual escola você trabalha?",
+    "Pra fechar o cadastro, me passa seu telefone?",
   ];
   const sc = d.school;
-  const schoolText = !sc ? "—" : sc.kind === "none" ? "Não dou aula em uma escola fixa" : sc.name;
+  const country = COUNTRIES.find((c) => c.value === d.country)?.label ?? "";
   const answers = [
-    schoolText,
+    `${(d.name ?? "").trim()} · ${country}`,
     d.subjects.map(subjectLabel).join(", "),
     d.subjects.map((sub) => summarize(subjectLabel(sub), flatten({ ...d, subjects: [sub] }).map((x) => x.name))).join(" · "),
+    d.materials.length ? d.materials.join(", ") : "Nenhum em especial",
+    !sc ? "—" : sc.kind === "none" ? "Não dou aula em uma escola fixa" : sc.name,
   ];
 
   return (
@@ -65,26 +76,28 @@ export function Wizard({ initial, linkedName, knownClasses, editing, firstName }
         <div className="mx-auto flex max-w-[44rem] items-center justify-between gap-3">
           <Logo href="/app" />
           <div className="flex min-w-0 items-center gap-2">
-            <div className="wiz-progress !mt-0 w-24 sm:w-40" aria-hidden>{[1, 2, 3].map((n) => <i key={n} data-on={step >= n} />)}</div>
-            <span className="whitespace-nowrap text-sm font-semibold text-ink-soft">{step <= 3 ? `Etapa ${step} de 3` : "Revisão"}</span>
+            <div className="wiz-progress !mt-0 w-24 sm:w-40" aria-hidden>{[1, 2, 3, 4, 5, 6].map((n) => <i key={n} data-on={step >= n} />)}</div>
+            <span className="whitespace-nowrap text-sm font-semibold text-ink-soft">{`Etapa ${step} de 6`}</span>
           </div>
           <form action={logoutAction}><button type="submit" className="link-btn !text-ink-soft">Sair</button></form>
         </div>
       </header>
 
       <main className="wiz-body">
-        <h1 ref={topRef} tabIndex={-1} className="sr-only outline-none">{titles[step - 1]}</h1>
-        {step < 4 && [1, 2, 3].filter((n) => n < step).map((n) => (
+        <h1 ref={topRef} tabIndex={-1} className="sr-only outline-none">{TITLES[step - 1]}</h1>
+        {[1, 2, 3, 4, 5].filter((n) => n < step).map((n) => (
           <div key={n} className="wz-turn">
             <Bot>{questions[n - 1]}</Bot>
-            <Me onEdit={() => go(n as 1 | 2 | 3)}>{answers[n - 1]}</Me>
+            <Me onEdit={() => go(n as Step)}>{answers[n - 1]}</Me>
           </div>))}
         <div className="wz-turn"><Bot>{questions[step - 1]}</Bot></div>
         <div className="wz-pane">
-          {step === 1 && <StepSchool d={d} setD={setD} linkedName={linkedName} />}
+          {step === 1 && <StepProfile d={d} setD={setD} />}
           {step === 2 && <StepSubjects d={d} setD={(n) => setD(reconcile(n))} />}
           {step === 3 && <StepClasses d={d} setD={setD} knownClasses={knownClasses} />}
-          {step === 4 && <Review d={d} go={go} />}
+          {step === 4 && <StepMaterials d={d} setD={setD} />}
+          {step === 5 && <StepSchool d={d} setD={setD} linkedName={linkedName} />}
+          {step === 6 && <StepPhone d={d} setD={setD} />}
           {error && <p className="err mt-4" role="alert">{error}</p>}
         </div>
       </main>
@@ -96,9 +109,9 @@ export function Wizard({ initial, linkedName, knownClasses, editing, firstName }
             {step === 1 && !editing && <p className="sticky-note">Seus dados ficam salvos: você pode fechar e voltar de onde parou.</p>}
           </div>
           <div className="wz-bar-r">
-            {step > 1 ? <button type="button" className="btn btn-ghost" onClick={() => go((step - 1) as 1 | 2 | 3)}>← Voltar</button>
+            {step > 1 ? <button type="button" className="btn btn-ghost" onClick={() => go((step - 1) as Step)}>← Voltar</button>
               : editing ? <Link href="/app/conta" className="btn btn-ghost no-underline">← Voltar</Link> : null}
-            {step < 4
+            {step < LAST
               ? <button type="button" className="btn" onClick={cont} disabled={pending}>Continuar</button>
               : <button type="button" className="btn" onClick={finish} disabled={pending} aria-busy={pending}>{pending ? "Salvando…" : "Concluir cadastro"}</button>}
           </div>
@@ -107,10 +120,46 @@ export function Wizard({ initial, linkedName, knownClasses, editing, firstName }
 
       {finishing && (
         <div className="wz-welcome" role="status" aria-live="polite">
-          <span className="wz-initials" aria-hidden>{(firstName || "?").slice(0, 1).toUpperCase()}</span>
+          <span className="wz-initials" aria-hidden>{(nm || "?").slice(0, 1).toUpperCase()}</span>
           <p className="wz-welcome-t">Bem-vindo(a) à Segunda Lousa{hi}</p>
           <p className="wz-welcome-s">Preparando seu espaço de trabalho…</p>
         </div>)}
+    </div>
+  );
+}
+
+/* ---------- Perfil: nome e país ---------- */
+function StepProfile({ d, setD }: { d: Draft; setD: (d: Draft) => void }) {
+  return (
+    <div className="space-y-4">
+      <div className="field !mb-0"><label htmlFor="p-name">Nome completo</label>
+        <input id="p-name" className="input" value={d.name ?? ""} onChange={(e) => setD({ ...d, name: e.target.value })} autoComplete="name" /></div>
+      <div className="field !mb-0"><label htmlFor="p-country">País</label>
+        <select id="p-country" className="input" value={d.country ?? "BR"} onChange={(e) => setD({ ...d, country: e.target.value })}>{COUNTRIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}</select></div>
+    </div>
+  );
+}
+
+/* ---------- Materiais preferidos ---------- */
+function StepMaterials({ d, setD }: { d: Draft; setD: (d: Draft) => void }) {
+  const toggle = (m: string) => setD({ ...d, materials: d.materials.includes(m) ? d.materials.filter((x) => x !== m) : [...d.materials, m] });
+  return (
+    <div className="space-y-3">
+      <p className="text-sm font-semibold text-brand-dark" aria-live="polite">{d.materials.length === 0 ? "Opcional: escolha os que mais usa" : `${d.materials.length} selecionado(s)`}</p>
+      <div className="flex flex-wrap gap-2">{MATERIALS.map((m) => <button key={m} type="button" className="chip" aria-pressed={d.materials.includes(m)} onClick={() => toggle(m)}>{m}</button>)}</div>
+    </div>
+  );
+}
+
+/* ---------- Telefone ---------- */
+function StepPhone({ d, setD }: { d: Draft; setD: (d: Draft) => void }) {
+  const c = COUNTRIES.find((x) => x.value === d.country) ?? COUNTRIES[0];
+  const br = c.value === "BR";
+  return (
+    <div className="space-y-3">
+      <div className="field !mb-0"><label htmlFor="p-phone">Telefone {c.ddi ? `(+${c.ddi})` : ""}</label>
+        <input id="p-phone" className="input" type="tel" inputMode="tel" autoComplete="tel-national" value={br ? maskPhoneBR(d.phone ?? "") : d.phone ?? ""} onChange={(e) => setD({ ...d, phone: br ? maskPhoneBR(e.target.value) : e.target.value })} placeholder={br ? "(11) 91234-5678" : "Número com DDD"} /></div>
+      <p className="sticky-note">Usamos só para avisos importantes da sua conta. Você aceitou os <Link href="/termos" target="_blank">termos de uso</Link> e a <Link href="/privacidade" target="_blank">política de privacidade</Link> ao criar a conta.</p>
     </div>
   );
 }
@@ -291,22 +340,6 @@ function StepClasses({ d, setD, knownClasses }: { d: Draft; setD: (d: Draft) => 
             {names.length > 0 && <p className="rounded-lg bg-white/70 px-3 py-2 text-sm font-semibold text-brand-dark">{summarize(subjectLabel(sub), names)}</p>}
           </section>);
       })}
-    </div>
-  );
-}
-
-/* ---------- Revisão ---------- */
-function Review({ d, go }: { d: Draft; go: (s: 1 | 2 | 3 | 4) => void }) {
-  const s = d.school;
-  const school = !s ? "—" : s.kind === "none" ? "Sem escola fixa" : s.kind === "linked" ? s.name : `${s.name}${s.kind === "catalog" || s.kind === "manual" ? ` · ${s.city}/${s.uf}` : ""}${s.kind === "manual" ? " (informado por você)" : ""}`;
-  return (
-    <div className="mt-4 space-y-3">
-      <p className="text-ink-soft">Tudo certo? Você pode editar qualquer parte.</p>
-      <div className="card"><div className="flex items-start justify-between gap-3"><div><p className="hint">Colégio</p><p className="font-semibold">{school}</p></div><button className="link-btn" type="button" onClick={() => go(1)}>Editar</button></div></div>
-      <div className="card"><div className="flex items-start justify-between gap-3"><div><p className="hint">Disciplinas</p><p className="font-semibold">{d.subjects.map(subjectLabel).join(", ")}</p></div><button className="link-btn" type="button" onClick={() => go(2)}>Editar</button></div></div>
-      <div className="card"><div className="flex items-start justify-between gap-3"><div><p className="hint">Séries e turmas</p>
-        <ul className="font-semibold">{d.subjects.map((sub) => <li key={sub}>{summarize(subjectLabel(sub), flatten({ ...d, subjects: [sub] }).map((a) => a.name))}</li>)}</ul></div>
-        <button className="link-btn" type="button" onClick={() => go(3)}>Editar</button></div></div>
     </div>
   );
 }

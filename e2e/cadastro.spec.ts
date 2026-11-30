@@ -22,42 +22,31 @@ async function noOverflow(page: Page) {
   expect(w.sw, "rolagem lateral").toBeLessThanOrEqual(w.cw);
 }
 
-test("cadastro em 3 etapas: busca sem acento, duas disciplinas, turmas diferentes, retomar e concluir", async ({ page }) => {
+const continuar = (page: Page) => page.getByRole("button", { name: "Continuar" }).click();
+
+test("cadastro em 6 etapas: perfil, disciplinas, turmas, materiais, escola e telefone; retomar e concluir", async ({ page }) => {
   const email = await signup(page);
   await expect(page).toHaveURL(/\/cadastro/);
-  await expect(page.getByText("Etapa 1 de 3")).toBeVisible();
+  await expect(page.getByText("Etapa 1 de 6")).toBeVisible();
 
-  // etapa 1: Continuar sem escolher é bloqueado
-  await page.getByRole("button", { name: "Continuar" }).click();
-  await expect(page.locator("main p.err")).toContainText("Escolha seu colégio");
+  // etapa 1: perfil já vem preenchido; nome em branco é bloqueado
+  await page.getByLabel("Nome completo").fill("");
+  await continuar(page);
+  await expect(page.locator("main p.err")).toContainText("nome completo");
+  await page.getByLabel("Nome completo").fill("Maria Souza Lima");
+  await continuar(page);
 
-  // busca parcial, sem acento
-  await page.getByLabel("Nome do colégio").fill("colegio horiz");
-  const centro = page.getByRole("button", { name: /unidade Centro/ });
-  const norte = page.getByRole("button", { name: /unidade Norte/ });
-  await expect(centro).toBeVisible(); await expect(norte).toBeVisible();
-  await expect(centro).toContainText("Osasco · SP"); await expect(norte).toContainText("São Paulo · SP");
-  // filtro por município
-  await page.getByRole("button", { name: "Filtrar por cidade e UF" }).click();
-  await page.getByLabel("Cidade").fill("osasco");
-  await expect(norte).toHaveCount(0);
-  await expect(centro).toBeVisible();
-  await centro.click();
-  await expect(centro).toHaveAttribute("aria-pressed", "true");
-  await noOverflow(page);
-  await page.getByRole("button", { name: "Continuar" }).click();
-
-  // etapa 2
-  await expect(page.getByText("Etapa 2 de 3")).toBeVisible();
-  await page.getByRole("button", { name: "Continuar" }).click();
+  // etapa 2: disciplinas
+  await expect(page.getByText("Etapa 2 de 6")).toBeVisible();
+  await continuar(page);
   await expect(page.locator("main p.err")).toContainText("ao menos uma disciplina");
   await page.getByRole("button", { name: "Matemática" }).click();
   await page.getByRole("button", { name: "Física" }).click();
   await expect(page.getByText("2 selecionadas")).toBeVisible();
-  await page.getByRole("button", { name: "Continuar" }).click();
+  await continuar(page);
 
   // etapa 3: associações separadas por disciplina
-  await expect(page.getByText("Etapa 3 de 3")).toBeVisible();
+  await expect(page.getByText("Etapa 3 de 6")).toBeVisible();
   const mat = page.getByRole("region", { name: "Matemática" });
   const fis = page.getByRole("region", { name: "Física" });
   await mat.getByRole("button", { name: "9º ano" }).click();
@@ -71,19 +60,45 @@ test("cadastro em 3 etapas: busca sem acento, duas disciplinas, turmas diferente
 
   // voltar uma etapa, recarregar e retomar do último passo salvo
   await page.getByRole("button", { name: "← Voltar" }).click();
-  await expect(page.getByText("Etapa 2 de 3")).toBeVisible();
+  await expect(page.getByText("Etapa 2 de 6")).toBeVisible();
   await page.waitForTimeout(1500); // rascunho salvo
   await page.reload();
-  await expect(page.getByText("Etapa 2 de 3")).toBeVisible();
+  await expect(page.getByText("Etapa 2 de 6")).toBeVisible();
   await expect(page.getByRole("button", { name: "Matemática" })).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("button", { name: "Continuar" }).click();
+  await continuar(page);
   await expect(mat.getByText("Matemática · 9º A e 9º B")).toBeVisible(); // associações preservadas
-  await page.getByRole("button", { name: "Continuar" }).click();
+  await continuar(page);
 
-  // revisão editável
-  await expect(page.getByRole("heading", { name: "Confira e conclua" })).toBeVisible();
-  await expect(page.getByText("Colégio Horizonte - unidade Centro · Osasco/SP")).toBeVisible();
-  await expect(page.getByText("Física · 1ª A")).toBeVisible();
+  // etapa 4: materiais (opcional)
+  await expect(page.getByText("Etapa 4 de 6")).toBeVisible();
+  await page.getByRole("button", { name: "Slides" }).click();
+  await page.getByRole("button", { name: "Quiz interativo" }).click();
+  await continuar(page);
+
+  // etapa 5: escola. Continuar sem escolher é bloqueado
+  await expect(page.getByText("Etapa 5 de 6")).toBeVisible();
+  await continuar(page);
+  await expect(page.locator("main p.err")).toContainText("Escolha seu colégio");
+  await page.getByLabel("Nome do colégio").fill("colegio horiz");
+  const centro = page.getByRole("button", { name: /unidade Centro/ });
+  const norte = page.getByRole("button", { name: /unidade Norte/ });
+  await expect(centro).toBeVisible(); await expect(norte).toBeVisible();
+  await expect(centro).toContainText("Osasco · SP"); await expect(norte).toContainText("São Paulo · SP");
+  await page.getByRole("button", { name: "Filtrar por cidade e UF" }).click();
+  await page.getByLabel("Cidade").fill("osasco");
+  await expect(norte).toHaveCount(0);
+  await expect(centro).toBeVisible();
+  await centro.click();
+  await expect(centro).toHaveAttribute("aria-pressed", "true");
+  await noOverflow(page);
+  await continuar(page);
+
+  // etapa 6: telefone
+  await expect(page.getByText("Etapa 6 de 6")).toBeVisible();
+  await page.getByRole("button", { name: "Concluir cadastro" }).click();
+  await expect(page.locator("main p.err")).toContainText("telefone");
+  await page.getByLabel(/^Telefone/).fill("11912345678");
+  await expect(page.getByLabel(/^Telefone/)).toHaveValue("(11) 91234-5678");
   await page.getByRole("button", { name: "Concluir cadastro" }).click();
 
   // contexto salvo aparece no Início
@@ -93,8 +108,10 @@ test("cadastro em 3 etapas: busca sem acento, duas disciplinas, turmas diferente
   await expect(page.getByText("Colégio Horizonte - unidade Centro · Osasco/SP").first()).toBeVisible();
   await noOverflow(page);
 
-  // banco: turmas criadas e escola é só contexto (continua espaço pessoal, sem acesso institucional)
-  const [u] = await sql`select id from users where email = ${email}`;
+  // banco: turmas criadas, perfil salvo e escola é só contexto (continua espaço pessoal)
+  const [u] = await sql`select id, name, prefs from users where email = ${email}`;
+  expect(u.name).toBe("Maria Souza Lima");
+  expect(u.prefs).toMatchObject({ country: "BR", phone: "+55 11912345678", materiais: ["Slides", "Quiz interativo"] });
   const cls = await sql`select c.name, c.subject, c.grade from classes c join class_teachers ct on ct.class_id = c.id where ct.user_id = ${u.id} order by c.name`;
   expect(cls.map((c) => `${c.subject}:${c.name}`)).toEqual(["matematica:9º A", "matematica:9º B", "fisica:1ª A"].sort((a, b) => a.split(":")[1].localeCompare(b.split(":")[1])));
   const orgs = await sql`select o.kind, o.name, o.uf, o.school_id from memberships m join orgs o on o.id = m.org_id where m.user_id = ${u.id}`;
@@ -107,12 +124,24 @@ test("cadastro em 3 etapas: busca sem acento, duas disciplinas, turmas diferente
 
   // perfil: editar mantém o que existe
   await page.goto("/cadastro?editar=1");
-  await expect(page.getByText("Etapa 1 de 3")).toBeVisible();
-  await expect(page.getByRole("button", { name: /unidade Centro/ }).or(page.getByLabel("Nome do colégio"))).toBeVisible();
+  await expect(page.getByText("Etapa 1 de 6")).toBeVisible();
+  await expect(page.getByLabel("Nome completo")).toHaveValue("Maria Souza Lima");
 });
 
 test("busca de escolas: vazio, falha com nova tentativa, cadastro manual e sem escola fixa", async ({ page }) => {
   await signup(page);
+  await continuar(page); // perfil
+  await page.getByLabel("Outra disciplina").fill("Robótica");
+  await page.getByRole("button", { name: "Adicionar" }).click();
+  await continuar(page);
+  const sec = page.getByRole("region", { name: "Robótica" });
+  await sec.getByRole("button", { name: "7º ano" }).click();
+  await sec.getByLabel("Outra identificação, 7º ano").fill("Turma Alfa");
+  await sec.getByRole("button", { name: "Adicionar" }).click();
+  await continuar(page);
+  await continuar(page); // materiais
+  await expect(page.getByText("Etapa 5 de 6")).toBeVisible();
+
   await page.getByLabel("Nome do colégio").fill("zzzz inexistente");
   await expect(page.getByText("Nenhuma escola encontrada")).toBeVisible();
 
@@ -129,27 +158,16 @@ test("busca de escolas: vazio, falha com nova tentativa, cadastro manual e sem e
   // cadastro manual exige nome, cidade e UF
   await page.getByRole("button", { name: /Não encontrei meu colégio/ }).click();
   await page.getByLabel("Nome do colégio").first().fill("Colégio Aurora do Sul");
-  await page.getByRole("button", { name: "Continuar" }).click();
+  await continuar(page);
   await expect(page.locator("main p.err")).toContainText("nome, cidade e UF");
   await page.locator("#m-city").fill("Curitiba");
   await page.locator("#m-uf").selectOption("PR");
-  await page.getByRole("button", { name: "Continuar" }).click();
-  await expect(page.getByText("Etapa 2 de 3")).toBeVisible();
+  await continuar(page);
+  await expect(page.getByText("Etapa 6 de 6")).toBeVisible();
   await page.getByRole("button", { name: "← Voltar" }).click();
   await page.getByRole("button", { name: "Não dou aula em uma escola fixa" }).click();
-  await page.getByRole("button", { name: "Continuar" }).click();
-
-  // outra disciplina + outra identificação de turma
-  await page.getByLabel("Outra disciplina").fill("Robótica");
-  await page.getByRole("button", { name: "Adicionar" }).click();
-  await page.getByRole("button", { name: "Continuar" }).click();
-  const sec = page.getByRole("region", { name: "Robótica" });
-  await sec.getByRole("button", { name: "7º ano" }).click();
-  await sec.getByLabel("Outra identificação, 7º ano").fill("Turma Alfa");
-  await sec.getByRole("button", { name: "Adicionar" }).click();
-  await page.getByRole("button", { name: "Continuar" }).click();
-  await expect(page.getByText("Sem escola fixa")).toBeVisible();
-  await expect(page.getByText("Robótica · Turma Alfa")).toBeVisible();
+  await continuar(page);
+  await page.getByLabel(/^Telefone/).fill("11987654321");
   await page.getByRole("button", { name: "Concluir cadastro" }).click();
   await page.waitForURL(/\/app\?novo=1/);
   await expect(page.locator("header").getByText("Espaço pessoal")).toBeVisible();
@@ -163,6 +181,7 @@ test("escola de convite aparece já vinculada e a busca exige login", async ({ p
   const [o] = await sql`insert into orgs (name, kind, owner_id) values (${"Escola Convite " + uid()}, 'school', ${u.id}) returning id, name`;
   await sql`insert into memberships (org_id, user_id, role) values (${o.id}, ${u.id}, 'teacher')`;
   await sql`update sessions set active_org_id = ${o.id} where user_id = ${u.id}`;
+  await sql`update users set onboarding_draft = ${JSON.stringify({ step: 5, v: 2 })}::jsonb where id = ${u.id}`;
   await page.goto("/cadastro");
   await expect(page.getByText("Escola vinculada pelo convite")).toBeVisible();
   await expect(page.getByRole("button", { name: new RegExp(o.name as string) })).toHaveAttribute("aria-pressed", "true");
@@ -190,19 +209,25 @@ test("acessibilidade (axe WCAG 2.2 AA) em cada etapa, no início com navegação
   };
   for (const p of ["/termos", "/privacidade"]) { await page.goto(p); await audit(p); }
   await signup(page);
-  await page.getByLabel("Nome do colégio").fill("colegio horiz");
-  await page.getByRole("button", { name: /unidade Centro/ }).click();
   await audit("etapa 1");
-  await page.getByRole("button", { name: "Continuar" }).click();
+  await continuar(page);
   await page.getByRole("button", { name: "Matemática" }).click();
   await audit("etapa 2");
-  await page.getByRole("button", { name: "Continuar" }).click();
+  await continuar(page);
   const mat = page.getByRole("region", { name: "Matemática" });
   await mat.getByRole("button", { name: "8º ano" }).click();
   await mat.getByRole("button", { name: "Turma C, 8º ano" }).click();
   await audit("etapa 3");
-  await page.getByRole("button", { name: "Continuar" }).click();
-  await audit("revisão");
+  await continuar(page);
+  await page.getByRole("button", { name: "Slides" }).click();
+  await audit("etapa 4");
+  await continuar(page);
+  await page.getByLabel("Nome do colégio").fill("colegio horiz");
+  await page.getByRole("button", { name: /unidade Centro/ }).click();
+  await audit("etapa 5");
+  await continuar(page);
+  await page.getByLabel(/^Telefone/).fill("11912345678");
+  await audit("etapa 6");
   await page.getByRole("button", { name: "Concluir cadastro" }).click();
   await page.waitForURL(/\/app\?novo=1/);
   await audit("início (celular)");

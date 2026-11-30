@@ -4,7 +4,7 @@ import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { users, orgs, classes, classTeachers } from "@/db/schema";
 import { requireCtx } from "@/lib/session";
-import { parseDraft, stepProblem, flatten, type Draft } from "@/lib/core/onboarding";
+import { parseDraft, stepProblem, profileProblem, phoneProblem, phoneDigits, COUNTRIES, flatten, type Draft } from "@/lib/core/onboarding";
 import { getSchool } from "@/lib/schools";
 import { normalize, SUBJECTS } from "@/lib/taxonomy";
 import { audit, track } from "@/lib/audit";
@@ -30,7 +30,7 @@ async function sanitize(raw: unknown): Promise<Draft> {
 export async function saveDraftAction(raw: unknown): Promise<{ ok: boolean }> {
   const ctx = await requireCtx();
   const d = await sanitize(raw);
-  await db.update(users).set({ onboardingDraft: d as unknown as Record<string, unknown> }).where(eq(users.id, ctx.user.id));
+  await db.update(users).set({ onboardingDraft: { ...d, v: 2 } as unknown as Record<string, unknown> }).where(eq(users.id, ctx.user.id));
   return { ok: true };
 }
 
@@ -38,6 +38,11 @@ export async function finishOnboardingAction(raw: unknown): Promise<{ error?: st
   const ctx = await requireCtx();
   const d = await sanitize(raw);
   for (const st of [1, 2, 3] as const) { const p = stepProblem(d, st); if (p) return { error: p }; }
+  const pp = profileProblem(d) ?? phoneProblem(d);
+  if (pp) return { error: pp };
+  const ddi = COUNTRIES.find((c) => c.value === d.country)?.ddi ?? "";
+  const phone = `${ddi ? `+${ddi} ` : ""}${phoneDigits(d)}`;
+  await db.update(users).set({ name: (d.name ?? ctx.user.name).trim().slice(0, 120), prefs: { ...(ctx.user.prefs ?? {}), country: d.country, phone, materiais: d.materials } }).where(eq(users.id, ctx.user.id));
   if (!can(ctx.org.role, "class.create") && ctx.org.role !== "teacher") return { error: "Seu papel não permite criar turmas." };
 
   // A escola escolhida pela busca é contexto do perfil. Só o espaço pessoal recebe esse contexto;
@@ -65,7 +70,7 @@ export async function finishOnboardingAction(raw: unknown): Promise<{ error?: st
     }
     first ??= id;
   }
-  await db.update(users).set({ onboardingDraft: { ...d, step: 4 } as unknown as Record<string, unknown>, onboardingDoneAt: new Date() }).where(eq(users.id, ctx.user.id));
+  await db.update(users).set({ onboardingDraft: { ...d, step: 6, v: 2 } as unknown as Record<string, unknown>, onboardingDoneAt: new Date() }).where(eq(users.id, ctx.user.id));
   await audit(ctx.user.id, ctx.org.id, "onboarding.done");
   await track("onboarding_done", ctx.user.id, ctx.org.id);
   redirect(`/app?novo=1${first ? `&turma=${first}` : ""}`);

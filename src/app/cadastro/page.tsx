@@ -29,7 +29,9 @@ export default async function PrimeirosPassos({ searchParams }: { searchParams: 
     for (const c of mine) ((assignments[c.subject] ??= {})[c.grade] ??= []).push(c.name);
     draft = { ...draft, subjects: Object.keys(assignments), assignments };
   }
-  if (editing && draft.step === 4) draft = { ...draft, step: 1 };
+  if (editing && draft.step === 6) draft = { ...draft, step: 1 };
+  const prefs = ctx.user.prefs ?? {};
+  draft = { ...draft, name: draft.name ?? ctx.user.name, country: draft.country ?? prefs.country ?? "BR", phone: draft.phone ?? (prefs.phone ? String(prefs.phone).replace(/^\+\d+\s/, "") : undefined), materials: draft.materials.length ? draft.materials : (prefs.materiais ?? []) };
 
   const [org] = await db.select().from(orgs).where(eq(orgs.id, ctx.org.id)).limit(1);
   const linkedName = ctx.org.kind === "school" ? ctx.org.name : null;

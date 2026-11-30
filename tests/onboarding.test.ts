@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { className, flatten, stepProblem, summarize, parseDraft, reconcile, type Draft } from "@/lib/core/onboarding";
 import { normalize } from "@/lib/taxonomy";
 
-const base: Draft = { step: 3, school: { kind: "none" }, subjects: ["matematica", "fisica"], assignments: { matematica: { "9": ["A", "B"] }, fisica: { em1: ["A"] } } };
+const base: Draft = { step: 3, materials: [], school: { kind: "none" }, subjects: ["matematica", "fisica"], assignments: { matematica: { "9": ["A", "B"] }, fisica: { em1: ["A"] } } };
 
 describe("onboarding", () => {
   it("nomeia turmas", () => {
