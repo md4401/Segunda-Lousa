@@ -10,7 +10,7 @@ export default async function Verificar({ searchParams }: { searchParams: Promis
     <div className="mx-auto max-w-md px-4 py-12">
       <h1>{ok ? "E-mail confirmado" : "Link inválido ou expirado"}</h1>
       <p className="mt-2 text-ink-soft">{ok ? "Tudo certo com a sua conta." : "Entre na sua conta e peça um novo link de confirmação."}</p>
-      <p className="mt-4"><Link className="btn" href="/app">Ir para o início</Link></p>
+      <p className="mt-4"><Link className="btn" href={ok ? "/entrar" : "/app"}>{ok ? "Entrar" : "Ir para o início"}</Link></p>
     </div>
   );
 }

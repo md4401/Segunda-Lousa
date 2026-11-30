@@ -46,6 +46,8 @@ export async function signupAction(_: FormState, fd: FormData): Promise<FormStat
   await sendVerification(u.id, u.email, u.name);
   await audit(u.id, org.id, "user.signup");
   await track("signup", u.id, org.id);
+  // com verificação obrigatória, a conta só entra depois de confirmar o e-mail
+  if (env.requireVerification()) redirect(`/verifique-seu-email?email=${encodeURIComponent(u.email)}${d.invite ? `&invite=${d.invite}` : ""}`);
   await createSession(u.id, org.id);
   redirect(d.invite ? `/convite/${d.invite}` : "/cadastro");
 }
@@ -65,7 +67,11 @@ export async function loginAction(_: FormState, fd: FormData): Promise<FormState
     await db.update(users).set({ failedLogins: fails, lockedUntil: fails >= 8 ? new Date(Date.now() + 15 * 60e3) : null }).where(eq(users.id, u.id));
     return generic;
   }
-  if (env.requireVerification() && !u.emailVerifiedAt) return { error: "Confirme seu e-mail antes de entrar. Verifique sua caixa de entrada." };
+  if (env.requireVerification() && !u.emailVerifiedAt) {
+    // a senha está correta: só agora vale revelar que falta confirmar o e-mail
+    await sendVerification(u.id, u.email, u.name);
+    redirect(`/verifique-seu-email?email=${encodeURIComponent(u.email)}`);
+  }
   await db.update(users).set({ failedLogins: 0, lockedUntil: null }).where(eq(users.id, u.id));
   await startSessionFor(u.id);
   redirect(next.startsWith("/") && !next.startsWith("//") ? next : "/app");
@@ -144,6 +150,16 @@ export async function resetAction(_: FormState, fd: FormData): Promise<FormState
   await audit(t.userId, null, "user.password_reset");
   await notify(t.userId, "seguranca", "Sua senha foi alterada", "Se não foi você, redefina novamente e fale com o suporte.");
   redirect("/entrar?reset=1");
+}
+
+/** Reenvio para quem ainda não entrou. Resposta sempre igual, exista a conta ou não. */
+export async function resendVerificationByEmailAction(email: string): Promise<{ ok: boolean }> {
+  const e = email.trim().toLowerCase();
+  if (!z.string().email().safeParse(e).success) return { ok: false };
+  if (!(await rateLimit(`resend-ip:${await ip()}`, 10, 3600)) || !(await rateLimit(`resend-mail:${e}`, 3, 3600))) return { ok: false };
+  const [u] = await db.select().from(users).where(eq(users.email, e)).limit(1);
+  if (u && !u.emailVerifiedAt) await sendVerification(u.id, u.email, u.name);
+  return { ok: true };
 }
 
 export async function resendVerificationAction(): Promise<void> {

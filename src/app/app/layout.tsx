@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { env } from "@/lib/env";
 import { eq, and, isNull, count } from "drizzle-orm";
 import { requireCtx } from "@/lib/session";
 import { Logo, LogoMark } from "@/components/logo";
@@ -19,6 +21,7 @@ type Item = { href: string; label: string; icon: IconName };
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const ctx = await requireCtx();
+  if (env.requireVerification() && !ctx.user.emailVerifiedAt) redirect(`/verifique-seu-email?email=${encodeURIComponent(ctx.user.email)}`);
   const [n] = await db.select({ c: count() }).from(notifications).where(and(eq(notifications.userId, ctx.user.id), isNull(notifications.readAt)));
   const unread = Number(n?.c ?? 0);
   const msgs = await unreadMessages(ctx.user.id);
@@ -110,7 +113,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <Link href="/app/notificacoes" className="icon-btn relative" aria-label={`Avisos${unread ? ` (${unread} não lidos)` : ""}`}><Icon name="sino" size={20} />{unread > 0 && <i className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full bg-danger" aria-hidden />}</Link>
           </div>
         </div>
-        {!ctx.user.emailVerifiedAt && (
+        {!ctx.user.emailVerifiedAt && !env.requireVerification() && (
           <div className="no-print slim-note" role="status">
             <span>Confirme seu e-mail ({ctx.user.email}) para proteger sua conta.</span>
             <form action={resendVerificationAction}><SubmitButton className="link-btn">Reenviar link</SubmitButton></form>
