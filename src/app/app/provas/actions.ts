@@ -9,7 +9,7 @@ import { requireCtx } from "@/lib/session";
 import { loadAssessment, loadClass } from "@/lib/access";
 import {
   loadPool, runSelection, explainReason, getItems, evenPoints, pushHistory, restoreHistory, lastHistory, renumber,
-  conflictsFor, ensureVersion, toCandidate, usedQuestionIdsForClass, type QRow,
+  conflictsFor, curarComIA, ensureVersion, toCandidate, usedQuestionIdsForClass, type QRow,
 } from "@/lib/assessments";
 import { consumeAssembly, planInfo } from "@/lib/billing";
 import { selecionarPorTemas } from "@/lib/montar";
@@ -102,12 +102,17 @@ export async function saveScopeAction(id: string, _: FormState, fd: FormData): P
 
   const pool = await loadPool("matematica", ctx.org.id);
   const used = await usedQuestionIdsForClass(a.classId);
-  const { result, byId } = runSelection(pool, scope, { wantedCount: p.data.wantedCount, durationMin: p.data.durationMin, filters }, used, keepIds);
+  const cls0 = a.classId ? (await loadClass(ctx, a.classId)).cls : null;
+  const falta = Math.max(0, p.data.wantedCount - keepIds.length);
+  // As regras montam uma lista maior de candidatas válidas; a IA escolhe as melhores para este tema, turma e tempo.
+  const { result: bruto, byId } = runSelection(pool, scope, { wantedCount: keepIds.length + Math.min(45, falta * 3), durationMin: p.data.durationMin, filters }, used, keepIds);
+  const cur = await curarComIA({ picks: bruto.picks, byId, wanted: falta, titulo: p.data.title, temas: scope.willFall.map(topicName), grade: cls0?.grade ?? "9", turma: cls0?.name, durationMin: p.data.durationMin });
+  const result = { ...bruto, picks: cur.picks, found: cur.picks.length };
 
   // Sem questões etiquetadas por conteúdo: pesquisa no banco pelo texto dos conteúdos marcados (acervo importado das provas).
   let fb: Awaited<ReturnType<typeof selecionarPorTemas>>["picked"] = [];
   if (!result.picks.length) {
-    const cls = a.classId ? (await loadClass(ctx, a.classId)).cls : null;
+    const cls = cls0;
     const temas = scope.willFall.map(topicName);
     fb = (await selecionarPorTemas({ orgId: ctx.org.id, temas, subject: "matematica", grade: cls?.grade ?? "9", count: p.data.wantedCount - keepIds.length, insts: filters.institutions, usedIds: [...used, ...keepIds] })).picked;
   }
@@ -131,7 +136,7 @@ export async function saveScopeAction(id: string, _: FormState, fd: FormData): P
   if (picks.length) {
     await db.insert(assessmentItems).values(picks.map((pk, i) => ({
       assessmentId: id, questionId: pk.id, position: ++pos, points: String(pts[keep.length + i]),
-      reason: explainReason(byId.get(pk.id)!, pk.matched),
+      reason: explainReason(byId.get(pk.id)!, pk.matched) + (cur.ia.has(pk.id) ? " Selecionada pela IA para esta turma e tema." : ""),
     })));
   }
   if (fb.length) {

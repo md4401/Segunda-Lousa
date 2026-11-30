@@ -3,7 +3,8 @@ import { and, eq, inArray, asc, desc, ne, or, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { questions, assessments, assessmentItems, assessmentHistory, assessmentVersions, applications, type Scope, type OrgSettings } from "@/db/schema";
 import { selectQuestions, scopeConflicts, evaluate, type Candidate, type SelectionResult } from "@/lib/core/selection";
-import { topicName, TOPIC_BY_SLUG } from "@/lib/taxonomy";
+import { topicName, TOPIC_BY_SLUG, gradeLabel } from "@/lib/taxonomy";
+import { aiAvailable, aiEscolherQuestoes } from "@/lib/ai";
 
 import { plain as plainOf } from "@/lib/core/richtext";
 export type QRow = typeof questions.$inferSelect;
@@ -52,6 +53,26 @@ export function runSelection(pool: QRow[], scope: Scope, a: { wantedCount: numbe
     preferredInstitutions: ["Inep", "Etec", "Fuvest", "Comvest"],
   });
   return { result, byId };
+}
+
+/**
+ * A IA escolhe, entre as candidatas que respeitam o escopo, as melhores questões para esta prova (tema, turma, série, tempo).
+ * Sem IA ou se ela falhar, vale a ordem da seleção por regras. As regras (escopo, integridade, exclusões) já foram aplicadas antes.
+ */
+export async function curarComIA(o: { picks: SelectionResult["picks"]; byId: Map<string, QRow>; wanted: number; titulo: string; temas: string[]; grade: string; turma?: string; durationMin: number }): Promise<{ picks: SelectionResult["picks"]; ia: Set<string> }> {
+  const ia = new Set<string>();
+  if (!aiAvailable() || o.picks.length <= o.wanted || o.wanted < 1) return { picks: o.picks.slice(0, o.wanted), ia };
+  try {
+    const ids = await aiEscolherQuestoes({
+      temas: o.temas, disciplina: "Matemática", serie: gradeLabel(o.grade), n: o.wanted,
+      contexto: `${o.titulo}${o.turma ? ` · turma ${o.turma}` : ""} · ${o.durationMin} min`,
+      candidatas: o.picks.map((pk) => { const q = o.byId.get(pk.id)!; return { id: q.id, tema: q.tema, series: q.series, banca: q.institution, ano: q.year, trecho: (q.statement ?? "").replace(/\s+/g, " ").slice(0, 170) }; }),
+    });
+    const chosen: SelectionResult["picks"] = [];
+    for (const short of ids) { const pk = o.picks.find((x) => x.id.slice(0, 8) === short && !chosen.includes(x)); if (pk) { chosen.push(pk); ia.add(pk.id); } }
+    for (const pk of o.picks) if (chosen.length < o.wanted && !chosen.includes(pk)) chosen.push(pk);
+    return { picks: chosen.slice(0, o.wanted), ia };
+  } catch { return { picks: o.picks.slice(0, o.wanted), ia }; }
 }
 
 /** Distribui a pontuação total igualmente entre itens (arredondando em centésimos). */
