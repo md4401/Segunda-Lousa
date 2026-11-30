@@ -1,8 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import { env } from "@/lib/env";
 import { ToastProvider } from "@/components/ui/toast";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(env.appUrl()),
   title: { default: "Segunda Lousa — provas com questões reais", template: "%s · Segunda Lousa" },
   description: "Monte provas com questões reais alinhadas ao que a turma estudou. Da seleção à correção, às notas e à próxima aula.",
   applicationName: "Segunda Lousa",
