@@ -67,13 +67,41 @@ export async function loginAction(_: FormState, fd: FormData): Promise<FormState
   }
   if (env.requireVerification() && !u.emailVerifiedAt) return { error: "Confirme seu e-mail antes de entrar. Verifique sua caixa de entrada." };
   await db.update(users).set({ failedLogins: 0, lockedUntil: null }).where(eq(users.id, u.id));
-  const list = await db.select({ orgId: memberships.orgId, kind: orgs.kind }).from(memberships).innerJoin(orgs, eq(orgs.id, memberships.orgId)).where(and(eq(memberships.userId, u.id), eq(memberships.status, "active")));
-  // restaura a última escola autorizada
-  const [last] = await db.select({ a: sessions.activeOrgId }).from(sessions).where(eq(sessions.userId, u.id)).orderBy(sessions.createdAt).limit(1);
-  const active = list.find((o) => o.orgId === last?.a)?.orgId ?? list.find((o) => o.kind === "personal")?.orgId ?? list[0]?.orgId;
-  await createSession(u.id, active);
-  await audit(u.id, active ?? null, "user.login");
+  await startSessionFor(u.id);
   redirect(next.startsWith("/") && !next.startsWith("//") ? next : "/app");
+}
+
+async function startSessionFor(userId: string) {
+  const list = await db.select({ orgId: memberships.orgId, kind: orgs.kind }).from(memberships).innerJoin(orgs, eq(orgs.id, memberships.orgId)).where(and(eq(memberships.userId, userId), eq(memberships.status, "active")));
+  // restaura a última escola autorizada
+  const [last] = await db.select({ a: sessions.activeOrgId }).from(sessions).where(eq(sessions.userId, userId)).orderBy(sessions.createdAt).limit(1);
+  const active = list.find((o) => o.orgId === last?.a)?.orgId ?? list.find((o) => o.kind === "personal")?.orgId ?? list[0]?.orgId;
+  await createSession(userId, active);
+  await audit(userId, active ?? null, "user.login");
+}
+
+/** Login sem senha: envia um link de uso único (15 min). A resposta é sempre a mesma, exista a conta ou não. */
+export async function requestLoginLinkAction(_: FormState, fd: FormData): Promise<FormState> {
+  const email = String(fd.get("email") ?? "").trim().toLowerCase();
+  const next = String(fd.get("next") ?? "");
+  if (!z.string().email().safeParse(email).success) return { error: "Informe um e-mail válido." };
+  if (!(await rateLimit(`link:${await ip()}`, 10, 900)) || !(await rateLimit(`link-mail:${email}`, 4, 900))) return { error: "Muitas tentativas. Aguarde alguns minutos." };
+  const [u] = await db.select().from(users).where(eq(users.email, email)).limit(1);
+  if (u) {
+    const token = await issueToken(u.id, "login", 15, next.startsWith("/") && !next.startsWith("//") ? next : undefined);
+    const href = `${env.appUrl()}/entrar/link?token=${token}`;
+    await sendMail({ to: u.email, subject: "Seu link de acesso — Segunda Lousa", html: layoutMail("Seu link de acesso", "<p>Use o botão para entrar. O link vale por 15 minutos e funciona uma única vez. Se não foi você, ignore este e-mail.</p>", { href, label: "Entrar na Segunda Lousa" }), text: `Entre na Segunda Lousa: ${href}` });
+  }
+  return { ok: "enviado" };
+}
+
+export async function consumeLoginLinkAction(token: string): Promise<FormState> {
+  const [t] = await db.select().from(authTokens).where(and(eq(authTokens.hash, sha256(token)), eq(authTokens.kind, "login"), isNull(authTokens.usedAt), gt(authTokens.expiresAt, new Date()))).limit(1);
+  if (!t) return { error: "Link inválido ou expirado. Peça um novo link." };
+  await db.update(authTokens).set({ usedAt: new Date() }).where(eq(authTokens.id, t.id));
+  await db.update(users).set({ failedLogins: 0, lockedUntil: null, emailVerifiedAt: new Date() }).where(eq(users.id, t.userId));
+  await startSessionFor(t.userId);
+  redirect(t.payload ?? "/app");
 }
 
 export async function logoutAction() {

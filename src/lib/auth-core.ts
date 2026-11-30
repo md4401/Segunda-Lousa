@@ -14,7 +14,7 @@ export async function ip() {
 
 export const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
-export async function issueToken(userId: string, kind: "verify" | "reset", ttlMin: number, payload?: string) {
+export async function issueToken(userId: string, kind: "verify" | "reset" | "login", ttlMin: number, payload?: string) {
   const token = randomToken(32);
   await db.insert(authTokens).values({ userId, kind, hash: sha256(token), payload, expiresAt: new Date(Date.now() + ttlMin * 60e3) });
   return token;

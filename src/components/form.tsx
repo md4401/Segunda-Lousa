@@ -69,13 +69,14 @@ function ResetOnOk({ state, formRef, enabled }: { state: FormState; formRef: Rea
   return null;
 }
 
-export function Field({ label, name, id, type = "text", required, hint, defaultValue, autoComplete, placeholder, min, max, step }: {
+export function Field({ label, name, id, type = "text", required, hint, defaultValue, autoComplete, placeholder, min, max, step, value, onChange }: {
+  value?: string; onChange?: React.ChangeEventHandler<HTMLInputElement>;
   label: string; name: string; id?: string; type?: string; required?: boolean; hint?: string; defaultValue?: string | number; autoComplete?: string; placeholder?: string; min?: number; max?: number; step?: string;
 }) {
   return (
     <div className="field">
       <label htmlFor={id ?? name}>{label}</label>
-      <input id={id ?? name} name={name} type={type} required={required} defaultValue={defaultValue} autoComplete={autoComplete} placeholder={placeholder} min={min} max={max} step={step} className="input" aria-describedby={hint ? `${id ?? name}-hint` : undefined} />
+      <input id={id ?? name} name={name} type={type} required={required} defaultValue={value === undefined ? defaultValue : undefined} value={value} onChange={onChange} autoComplete={autoComplete} placeholder={placeholder} min={min} max={max} step={step} className="input" aria-describedby={hint ? `${id ?? name}-hint` : undefined} />
       {hint && <span id={`${id ?? name}-hint`} className="hint">{hint}</span>}
     </div>
   );

@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { Form, Field, SubmitButton } from "@/components/form";
 import { signupAction } from "@/lib/auth-actions";
 import { getCtx } from "@/lib/session";
+import { AuthShell } from "@/components/auth-shell";
 import { loadInvite } from "@/lib/auth-core";
 
 export const metadata = { title: "Criar conta" };
@@ -12,11 +13,11 @@ export default async function CriarConta({ searchParams }: { searchParams: Promi
   if (await getCtx()) redirect(sp.invite ? `/convite/${sp.invite}` : "/app");
   const invite = sp.invite ? await loadInvite(sp.invite) : null;
   return (
-    <div className="mx-auto max-w-md px-4 py-12">
-      <h1>Criar conta</h1>
-      <p className="mt-1 text-ink-soft">Leva menos de um minuto. Depois você escolhe seu colégio, suas disciplinas e turmas.</p>
+    <AuthShell topText="Já tem conta?" topLabel="Entrar" topHref="/entrar">
+      <h1 className="auth-h">Criar conta</h1>
+      <p className="auth-p">Leva menos de um minuto. Depois você escolhe seu colégio, suas disciplinas e turmas.</p>
       {invite?.status === "pending" && <p className="card-tint mt-4 text-sm">Convite para <strong>{invite.org?.name}</strong>. Use o e-mail <strong>{invite.inv.email}</strong> para aceitar.</p>}
-      <Form action={signupAction} className="card mt-6">
+      <Form action={signupAction} className="auth-form">
         <input type="hidden" name="invite" value={sp.invite ?? ""} />
         <Field label="Nome" name="name" required autoComplete="name" />
         <Field label="E-mail" name="email" type="email" required autoComplete="email" defaultValue={invite?.status === "pending" ? invite.inv.email : undefined} />
@@ -27,9 +28,8 @@ export default async function CriarConta({ searchParams }: { searchParams: Promi
             <span>Li e aceito os <Link href="/termos" target="_blank">termos de uso</Link> e a <Link href="/privacidade" target="_blank">política de privacidade</Link>.</span>
           </label>
         </div>
-        <SubmitButton className="btn w-full sm:w-auto" pendingLabel="Criando conta…">Criar conta</SubmitButton>
+        <SubmitButton className="btn auth-cta" pendingLabel="Criando conta…">Criar conta</SubmitButton>
       </Form>
-      <p className="mt-4 text-sm">Já tem conta? <Link href="/entrar">Entrar</Link></p>
-    </div>
+    </AuthShell>
   );
 }
