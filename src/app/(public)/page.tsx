@@ -18,7 +18,7 @@ const FAQ: [string, string][] = [
 ];
 
 export default function Home() {
-  const order = ["free", "teacher", "school"] as const;
+  const order = ["free", "teacher"] as const;
   return (
     <>
       <ScrollFX />
@@ -89,6 +89,17 @@ export default function Home() {
         </div>
       </section>
 
+      {/* NÚMEROS — só fatos do produto */}
+      <section aria-label="Em números" className="mx-auto mt-16 max-w-5xl px-4">
+        <dl className="glass grid grid-cols-2 gap-px overflow-hidden md:grid-cols-4">
+          {[["R$ 0", "para começar, sem cartão"], ["0", "alunos cadastrados para a primeira prova"], ["A e B", "duas versões da prova, cada uma com seu gabarito"], ["1 foto", "por cartão-resposta corrigido"]].map(([n, l]) => (
+            <div key={n} className="reveal bg-white/50 p-6 text-center">
+              <dt className="display text-4xl font-extrabold text-brand-dark">{n}</dt>
+              <dd className="mt-2 text-sm text-ink-soft">{l}</dd>
+            </div>))}
+        </dl>
+      </section>
+
       {/* COMO FUNCIONA — sticky + scroll linked */}
       <section id="como-funciona" className="mx-auto mt-28 max-w-6xl scroll-mt-28 px-4">
         <div className="reveal mb-10 max-w-2xl">
@@ -131,6 +142,33 @@ export default function Home() {
         <FeatureTabs />
       </section>
 
+      {/* DISCIPLINAS */}
+      <section id="disciplinas" aria-labelledby="disc-h" className="mx-auto mt-28 max-w-6xl scroll-mt-28 px-4">
+        <div className="reveal mx-auto mb-10 max-w-2xl text-center">
+          <p className="mono text-sm text-brand">Disciplinas</p>
+          <h2 id="disc-h" className="display mt-2 text-4xl md:text-5xl">Do 6º ano ao Ensino Médio, <span className="text-brand">a sua área</span></h2>
+          <p className="mt-3 text-ink-soft">A busca organiza o acervo por tema. Estes são alguns dos assuntos que você encontra.</p>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {[
+            ["∑", "Matemática", "Funções, porcentagem e juros, razão e proporção"],
+            ["✎", "Língua Portuguesa e Literatura", "Gramática, gêneros textuais, Modernismo, Romantismo"],
+            ["⌛", "História", "Brasil Colônia, Império e República, Iluminismo"],
+            ["🌎", "Geografia", "Cartografia, clima e relevo, população e urbanização"],
+            ["⚛", "Física, Química e Biologia", "Mecânica, estequiometria, genética, ecologia"],
+            ["Aa", "Inglês e Espanhol", "Leitura e interpretação de textos"],
+          ].map(([ico, t, d], i) => (
+            <Link key={t} href="/criar-conta" className="reveal glass hover-lift group flex items-start gap-4 p-5 no-underline" style={{ ["--d" as string]: `${(i % 3) * 80}ms` }}>
+              <span aria-hidden className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-brand-tint text-lg font-bold text-brand">{ico}</span>
+              <span>
+                <b className="display block text-lg text-ink">{t}</b>
+                <span className="mt-1 block text-sm text-ink-soft">{d}</span>
+                <span className="mt-2 block text-sm font-semibold text-brand transition-transform group-hover:translate-x-1">Montar uma prova →</span>
+              </span>
+            </Link>))}
+        </div>
+      </section>
+
       {/* CONFIANÇA — parallax em vidro escuro */}
       <section aria-labelledby="confianca" className="relative mx-3 mt-24 overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#0B1E52] via-[#122C7A] to-[#1F4FE0] py-24 text-white md:mx-6">
         <div aria-hidden className="pointer-events-none absolute inset-0">
@@ -164,7 +202,7 @@ export default function Home() {
             <h2 id="planos-h" className="display mt-2 text-4xl md:text-5xl">Comece grátis. Cresça quando a rotina pedir.</h2>
             <p className="mt-3 text-ink-soft">Valores em fase de validação com professores e escolas.</p>
           </div>
-          <div className="grid items-stretch gap-5 md:grid-cols-3">
+          <div className="mx-auto grid max-w-4xl items-stretch gap-5 md:grid-cols-2">
             {order.map((id, i) => {
               const p = PLANS[id];
               const featured = id === "teacher";
@@ -184,10 +222,9 @@ export default function Home() {
                     <li className="flex items-center gap-2"><Check /><span>{p.cards >= 100000 ? "Correção de cartões em volume" : `${p.cards} cartões corrigidos por ciclo`}</span></li>
                     <li className="flex items-center gap-2"><Check /><span>PDF do aluno, gabarito e notas</span></li>
                     <li className={`flex items-center gap-2 ${p.features.word ? "" : "text-ink-soft"}`}>{p.features.word ? <Check /> : <Dash />}<span>Word, segunda chamada e correção por foto</span></li>
-                    {id === "school" && <li className="flex items-center gap-2"><Check /><span>Modelos da escola, convites e coordenação</span></li>}
                   </ul>
                   <div className="mt-7">
-                    {id === "school" ? <DemoButton label="Falar com a equipe" className="btn btn-glass w-full" /> : <Link className={`btn w-full ${featured ? "" : "btn-glass"}`} href="/criar-conta">{id === "free" ? "Começar grátis" : "Assinar o Professor"}</Link>}
+                    <Link className={`btn w-full ${featured ? "" : "btn-glass"}`} href="/criar-conta">{id === "free" ? "Começar grátis" : "Assinar o Professor"}</Link>
                   </div>
                 </article>);
             })}
@@ -219,7 +256,7 @@ export default function Home() {
           <p className="relative mx-auto mt-3 max-w-xl text-lg text-white/85">Crie a conta, informe a turma e diga o que ensinou. O primeiro rascunho chega explicado, questão por questão.</p>
           <div className="relative mt-8 flex flex-wrap justify-center gap-3">
             <Link className="inline-flex items-center justify-center rounded-xl bg-white px-7 py-3.5 text-lg font-bold text-brand-dark no-underline shadow-lg transition-transform hover:-translate-y-0.5" href="/criar-conta">Criar primeira prova grátis →</Link>
-            <Link className="inline-flex items-center justify-center rounded-xl border border-white/60 px-7 py-3.5 text-lg font-bold text-white no-underline transition-colors hover:bg-white/15" href="/escolas">Conhecer o plano Escola</Link>
+            <Link className="inline-flex items-center justify-center rounded-xl border border-white/60 px-7 py-3.5 text-lg font-bold text-white no-underline transition-colors hover:bg-white/15" href="/planos">Ver os planos</Link>
           </div>
         </div>
       </section>
