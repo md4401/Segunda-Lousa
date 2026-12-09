@@ -53,14 +53,14 @@ export function StickySteps() {
           </div>
         </div>
       </div>
-      <ol className="space-y-6 md:space-y-0">
+      <ol className="space-y-8 md:space-y-0">
         {STEPS.map((s, i) => (
           <li key={s.title} ref={(el) => { refs.current[i] = el; }} data-i={i} className="md:flex md:min-h-[62vh] md:items-center">
             <div className={`border-l-4 border-transparent pl-5 transition-colors duration-500 ${i === active ? "md:border-brand" : "md:border-line"}`}>
               <span className="mono text-sm text-brand">Etapa {i + 1} de 4</span>
-              <h3 className="display mt-2 text-3xl leading-tight md:text-4xl">{s.title}</h3>
-              <p className="mt-3 max-w-md text-lg text-ink-soft">{s.text}</p>
-              <div className="glass mt-5 p-4 md:hidden"><Mock i={i} /></div>
+              <h3 className="display mt-2 text-2xl leading-tight md:text-4xl">{s.title}</h3>
+              <p className="mt-2 max-w-md text-base text-ink-soft md:mt-3 md:text-lg">{s.text}</p>
+              
             </div>
           </li>))}
       </ol>

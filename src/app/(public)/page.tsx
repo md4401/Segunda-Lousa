@@ -56,25 +56,25 @@ export default function Home() {
 
       {/* O problema, com dados da TALIS 2024 (gatilho de rolagem + contagem) */}
       <section aria-labelledby="dados" className="mx-auto max-w-6xl px-4">
-        <div className="glass grid gap-px overflow-hidden md:grid-cols-[1.2fr_1fr_1fr_1fr]">
-          <div className="bg-white/50 p-6">
+        <div className="glass grid grid-cols-3 gap-px overflow-hidden md:grid-cols-[1.2fr_1fr_1fr_1fr]">
+          <div className="col-span-3 bg-white/50 p-5 md:col-span-1 md:p-6">
             <h2 id="dados" className="text-2xl">Onde vai a semana do professor</h2>
             <p className="mt-2 text-sm text-ink-soft">Médias declaradas por docentes brasileiros dos anos finais do Fundamental, em tempo integral.</p>
           </div>
-          {[[9.3, " h", "preparando aulas"], [6.1, " h", "corrigindo trabalhos"], [59.8, "%", "citam o volume de provas para corrigir como fonte de estresse"]].map(([n, s, l]) => (
-            <div key={String(l)} className="reveal bg-white/50 p-6">
-              <p className="display text-5xl font-extrabold text-brand-dark"><CountUp to={Number(n)} decimals={1} suffix={String(s)} /></p>
-              <p className="mt-2 text-sm text-ink-soft">{l}</p>
+          {[[9.3, " h", "preparando aulas"], [6.1, " h", "corrigindo trabalhos"], [59.8, "%", "citam provas para corrigir como fonte de estresse"]].map(([n, s, l]) => (
+            <div key={String(l)} className="reveal bg-white/50 p-4 md:p-6">
+              <p className="display text-3xl font-extrabold text-brand-dark md:text-5xl"><CountUp to={Number(n)} decimals={1} suffix={String(s)} /></p>
+              <p className="mt-2 text-xs text-ink-soft md:text-sm">{l}</p>
             </div>))}
         </div>
         <p className="mt-3 text-right text-xs text-ink-soft">Fonte: OCDE/Inep, TALIS 2024 — Relatório nacional.</p>
       </section>
 
       {/* ANTES E DEPOIS */}
-      <section aria-labelledby="diferenca" className="mx-auto mt-28 max-w-5xl px-4">
+      <section aria-labelledby="diferenca" className="mx-auto mt-16 md:mt-28 max-w-5xl px-4">
         <h2 id="diferenca" className="reveal display text-center text-4xl md:text-5xl">A diferença na <span className="text-brand">rotina</span></h2>
         <div className="mt-10 grid gap-5 md:grid-cols-2">
-          <div className="reveal glass p-7">
+          <div className="reveal glass hidden p-7 md:block">
             <p className="flex items-center gap-3 font-bold"><span aria-hidden className="grid h-8 w-8 place-items-center rounded-lg bg-[#FDECEA] text-[#C0392B]">✕</span>Sem a Segunda Lousa</p>
             <ul className="mt-5 space-y-3 text-sm text-ink-soft">
               {["Garimpar questões em PDFs e sites", "Digitar o gabarito à mão, torcendo para não errar", "Corrigir pilhas de cartões na noite anterior", "Notas espalhadas em planilhas soltas", "Não saber o que a turma errou até a prova seguinte"].map((t) => <li key={t} className="flex gap-3"><span aria-hidden className="text-[#C0392B]">✕</span><span className="line-through decoration-[#C0392B]/50">{t}</span></li>)}
@@ -90,7 +90,7 @@ export default function Home() {
       </section>
 
       {/* NÚMEROS — só fatos do produto */}
-      <section aria-label="Em números" className="mx-auto mt-16 max-w-5xl px-4">
+      <section aria-label="Em números" className="mx-auto mt-16 hidden max-w-5xl px-4 md:block">
         <dl className="glass grid grid-cols-2 gap-px overflow-hidden md:grid-cols-4">
           {[["R$ 0", "para começar, sem cartão"], ["0", "alunos cadastrados para a primeira prova"], ["A e B", "duas versões da prova, cada uma com seu gabarito"], ["1 foto", "por cartão-resposta corrigido"]].map(([n, l]) => (
             <div key={n} className="reveal bg-white/50 p-6 text-center">
@@ -101,7 +101,7 @@ export default function Home() {
       </section>
 
       {/* COMO FUNCIONA — sticky + scroll linked */}
-      <section id="como-funciona" className="mx-auto mt-28 max-w-6xl scroll-mt-28 px-4">
+      <section id="como-funciona" className="mx-auto mt-16 md:mt-28 max-w-6xl scroll-mt-16 md:mt-28 px-4">
         <div className="reveal mb-10 max-w-2xl">
           <p className="mono text-sm text-brand">Como funciona</p>
           <h2 className="display mt-2 text-4xl md:text-5xl">Do conteúdo da aula ao gabarito, em quatro passos.</h2>
@@ -110,7 +110,7 @@ export default function Home() {
       </section>
 
       {/* DIA A DIA — o que mais existe além da prova */}
-      <section id="dia-a-dia" className="mx-auto mt-28 max-w-6xl scroll-mt-28 px-4">
+      <section id="dia-a-dia" className="mx-auto mt-16 md:mt-28 max-w-6xl scroll-mt-16 md:mt-28 px-4">
         <div className="reveal mb-10 max-w-2xl">
           <p className="mono text-sm text-brand">Além da prova</p>
           <h2 className="display mt-2 text-4xl md:text-5xl">A rotina inteira do professor, num só lugar.</h2>
@@ -124,8 +124,8 @@ export default function Home() {
             ["🎲", "Sorteio e grupos", "Sorteie um aluno, forme grupos equilibrados e defina a ordem de apresentação em um toque.", ""],
             ["✎", "Ocorrências por aluno", "Registre e consulte o histórico de cada aluno, com filtros por marcação e palavra. Privado, da coordenação ou no boletim.", ""],
           ].map(([ico, t, d, k], i) => (
-            <article key={t} className={`reveal glass hover-lift p-6 ${k ? "lg:col-span-1 ring-1 ring-[#B9A7FF]/60" : ""}`} style={{ ["--d" as string]: `${(i % 3) * 80}ms` }}>
-              <span aria-hidden className={`mb-4 grid h-11 w-11 place-items-center rounded-2xl text-xl ${k ? "bg-[#EEE8FF] text-[#6D4AE0]" : "bg-brand-tint text-brand"}`}>{ico}</span>
+            <article key={t} className={`reveal glass hover-lift p-5 md:p-6 ${i >= 3 ? "hidden sm:block" : ""} ${k ? "lg:col-span-1 ring-1 ring-[#B9A7FF]/60" : ""}`} style={{ ["--d" as string]: `${(i % 3) * 80}ms` }}>
+              <span aria-hidden className={`mb-3 grid h-10 w-10 md:mb-4 md:h-11 md:w-11 place-items-center rounded-2xl text-xl ${k ? "bg-[#EEE8FF] text-[#6D4AE0]" : "bg-brand-tint text-brand"}`}>{ico}</span>
               <h3 className="display text-xl">{t}</h3>
               <p className="mt-2 text-ink-soft">{d}</p>
             </article>))}
@@ -133,7 +133,7 @@ export default function Home() {
       </section>
 
       {/* RECURSOS — abas */}
-      <section id="recursos" className="mx-auto mt-28 max-w-6xl scroll-mt-28 px-4">
+      <section id="recursos" className="mx-auto mt-16 md:mt-28 max-w-6xl scroll-mt-16 md:mt-28 px-4">
         <div className="reveal mx-auto mb-10 max-w-2xl text-center">
           <p className="mono text-sm text-brand">Recursos</p>
           <h2 className="display mt-2 text-4xl md:text-5xl">Tudo o que você precisa, <span className="text-brand">num só lugar</span></h2>
@@ -143,13 +143,13 @@ export default function Home() {
       </section>
 
       {/* DISCIPLINAS */}
-      <section id="disciplinas" aria-labelledby="disc-h" className="mx-auto mt-28 max-w-6xl scroll-mt-28 px-4">
+      <section id="disciplinas" aria-labelledby="disc-h" className="mx-auto mt-16 md:mt-28 max-w-6xl scroll-mt-16 md:mt-28 px-4">
         <div className="reveal mx-auto mb-10 max-w-2xl text-center">
           <p className="mono text-sm text-brand">Disciplinas</p>
           <h2 id="disc-h" className="display mt-2 text-4xl md:text-5xl">Do 6º ano ao Ensino Médio, <span className="text-brand">a sua área</span></h2>
-          <p className="mt-3 text-ink-soft">A busca organiza o acervo por tema. Estes são alguns dos assuntos que você encontra.</p>
+          <p className="mt-3 hidden text-ink-soft sm:block">A busca organiza o acervo por tema. Estes são alguns dos assuntos que você encontra.</p>
         </div>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
           {[
             ["∑", "Matemática", "Funções, porcentagem e juros, razão e proporção"],
             ["✎", "Língua Portuguesa e Literatura", "Gramática, gêneros textuais, Modernismo, Romantismo"],
@@ -158,19 +158,19 @@ export default function Home() {
             ["⚛", "Física, Química e Biologia", "Mecânica, estequiometria, genética, ecologia"],
             ["Aa", "Inglês e Espanhol", "Leitura e interpretação de textos"],
           ].map(([ico, t, d], i) => (
-            <Link key={t} href="/criar-conta" className="reveal glass hover-lift group flex items-start gap-4 p-5 no-underline" style={{ ["--d" as string]: `${(i % 3) * 80}ms` }}>
+            <Link key={t} href="/criar-conta" className="reveal glass hover-lift group flex flex-col items-start gap-3 p-4 no-underline sm:flex-row sm:gap-4 sm:p-5" style={{ ["--d" as string]: `${(i % 3) * 80}ms` }}>
               <span aria-hidden className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-brand-tint text-lg font-bold text-brand">{ico}</span>
               <span>
-                <b className="display block text-lg text-ink">{t}</b>
-                <span className="mt-1 block text-sm text-ink-soft">{d}</span>
-                <span className="mt-2 block text-sm font-semibold text-brand transition-transform group-hover:translate-x-1">Montar uma prova →</span>
+                <b className="display block text-base text-ink sm:text-lg">{t}</b>
+                <span className="mt-1 hidden text-sm text-ink-soft sm:block">{d}</span>
+                <span className="mt-2 hidden text-sm font-semibold sm:block text-brand transition-transform group-hover:translate-x-1">Montar uma prova →</span>
               </span>
             </Link>))}
         </div>
       </section>
 
       {/* CONFIANÇA — parallax em vidro escuro */}
-      <section aria-labelledby="confianca" className="relative mx-3 mt-24 overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#0B1E52] via-[#122C7A] to-[#1F4FE0] py-24 text-white md:mx-6">
+      <section aria-labelledby="confianca" className="relative mx-3 mt-16 md:mt-24 overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#0B1E52] via-[#122C7A] to-[#1F4FE0] py-14 text-white md:mx-6 md:py-24">
         <div aria-hidden className="pointer-events-none absolute inset-0">
           <div data-parallax="0.3" className="absolute -left-10 top-10 grid grid-cols-6 gap-4 opacity-25">{Array.from({ length: 24 }, (_, k) => <span key={k} className="h-6 w-6 rounded-full border-2 border-white/80" style={{ background: k % 7 === 2 ? "#fff" : "transparent" }} />)}</div>
           <div data-parallax="-0.2" className="absolute -bottom-20 right-0 h-96 w-96 rounded-full bg-[radial-gradient(circle,#5B8CFF_0%,transparent_65%)] opacity-70" />
@@ -194,13 +194,13 @@ export default function Home() {
       </section>
 
       {/* PLANOS — preço em vidro */}
-      <section id="planos" aria-labelledby="planos-h" className="relative mt-28 scroll-mt-28 overflow-hidden px-4">
+      <section id="planos" aria-labelledby="planos-h" className="relative mt-16 md:mt-28 scroll-mt-16 md:mt-28 overflow-hidden px-4">
         <div aria-hidden className="pointer-events-none absolute left-1/2 top-24 -z-10 h-[30rem] w-[60rem] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse,#C5D7FF_0%,transparent_65%)]" />
         <div className="mx-auto max-w-6xl">
           <div className="reveal mx-auto mb-12 max-w-2xl text-center">
             <p className="mono text-sm text-brand">Planos</p>
             <h2 id="planos-h" className="display mt-2 text-4xl md:text-5xl">Comece grátis. Cresça quando a rotina pedir.</h2>
-            <p className="mt-3 text-ink-soft">Valores em fase de validação com professores e escolas.</p>
+            <p className="mt-3 text-ink-soft">Valores em fase de validação com professores.</p>
           </div>
           <div className="mx-auto grid max-w-4xl items-stretch gap-5 md:grid-cols-2">
             {order.map((id, i) => {
@@ -234,7 +234,7 @@ export default function Home() {
       </section>
 
       {/* FAQ */}
-      <section id="duvidas" aria-labelledby="faq" className="scroll-mt-28 mx-auto mt-28 max-w-3xl px-4">
+      <section id="duvidas" aria-labelledby="faq" className="scroll-mt-16 md:mt-28 mx-auto mt-16 md:mt-28 max-w-3xl px-4">
         <h2 id="faq" className="reveal display mb-8 text-center text-4xl">Perguntas frequentes</h2>
         <div className="space-y-3">
           {FAQ.map(([q, a]) => (
@@ -249,13 +249,13 @@ export default function Home() {
       </section>
 
       {/* CTA final */}
-      <section className="mx-auto mt-28 max-w-6xl px-4">
-        <div className="reveal relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#0B1E52] via-[#1F4FE0] to-[#7BA6FF] p-10 text-center text-white shadow-2xl md:p-16">
+      <section className="mx-auto mt-16 md:mt-28 max-w-6xl px-4">
+        <div className="reveal relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#0B1E52] via-[#1F4FE0] to-[#7BA6FF] p-8 text-center text-white shadow-2xl md:p-16">
           <div aria-hidden className="absolute -right-10 -top-10 flex gap-3 opacity-40">{["A", "B", "C", "D", "E"].map((L) => <span key={L} className="bubble" data-on={L === "C"}>{L}</span>)}</div>
           <h2 className="display relative mx-auto max-w-2xl text-4xl md:text-5xl">Sua próxima prova pode ficar pronta hoje.</h2>
           <p className="relative mx-auto mt-3 max-w-xl text-lg text-white/85">Crie a conta, informe a turma e diga o que ensinou. O primeiro rascunho chega explicado, questão por questão.</p>
           <div className="relative mt-8 flex flex-wrap justify-center gap-3">
-            <Link className="inline-flex items-center justify-center rounded-xl bg-white px-7 py-3.5 text-lg font-bold text-brand-dark no-underline shadow-lg transition-transform hover:-translate-y-0.5" href="/criar-conta">Criar primeira prova grátis →</Link>
+            <Link className="inline-flex items-center justify-center rounded-xl bg-white px-7 py-3.5 text-lg font-bold text-brand-dark no-underline shadow-lg transition-transform hover:-translate-y-0.5" href="/criar-conta">Criar prova grátis →</Link>
             <Link className="inline-flex items-center justify-center rounded-xl border border-white/60 px-7 py-3.5 text-lg font-bold text-white no-underline transition-colors hover:bg-white/15" href="/planos">Ver os planos</Link>
           </div>
         </div>
