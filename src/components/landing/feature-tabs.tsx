@@ -10,7 +10,7 @@ const TABS = [
 ] as const;
 
 function Art({ kind }: { kind: string }) {
-  const box = "grid min-h-64 place-items-center rounded-2xl bg-gradient-to-br from-brand-tint to-white p-6 ring-1 ring-line";
+  const box = "grid min-h-40 place-items-center md:min-h-64 rounded-2xl bg-gradient-to-br from-brand-tint to-white p-6 ring-1 ring-line";
   if (kind === "bubbles") return <div className={box}><div className="grid grid-cols-5 gap-2">{Array.from({ length: 20 }, (_, k) => <span key={k} className="bubble" style={{ width: 28, height: 28 }} data-on={[1, 7, 13, 19].includes(k)} />)}</div></div>;
   if (kind === "formula") return <div className={box}><div className="text-center"><p className="mono text-lg">7,5 × 0,6 + 9 × 0,4</p><p className="display mt-2 text-6xl font-extrabold text-brand-dark">= 8,1</p></div></div>;
   if (kind === "bars") return <div className={`${box} items-end`}><div className="flex h-40 items-end gap-3">{[70, 43, 85, 58, 36, 90].map((h, k) => <span key={k} className={`w-9 rounded-t-lg ${h < 60 ? "bg-[#F0A79E]" : "bg-brand"}`} style={{ height: `${h}%` }} />)}</div></div>;
@@ -23,17 +23,17 @@ export function FeatureTabs() {
   const t = TABS[i];
   return (
     <div>
-      <div role="tablist" aria-label="Recursos" className="flex flex-wrap justify-center gap-2">
+      <div role="tablist" aria-label="Recursos" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:justify-center md:overflow-visible md:px-0 [&::-webkit-scrollbar]:hidden">
         {TABS.map((x, k) => (
           <button key={x.id} role="tab" id={`tab-${x.id}`} aria-selected={k === i} aria-controls={`panel-${x.id}`} type="button" onClick={() => setI(k)}
-            className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition-colors ${k === i ? "border-brand bg-brand text-white shadow" : "border-line bg-white/70 text-ink hover:border-brand hover:text-brand-dark"}`}>
+            className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition-colors ${k === i ? "border-brand bg-brand text-white shadow" : "border-line bg-white/70 text-ink hover:border-brand hover:text-brand-dark"}`}>
             <span aria-hidden>{x.icon}</span>{x.label}
           </button>))}
       </div>
-      <div role="tabpanel" id={`panel-${t.id}`} aria-labelledby={`tab-${t.id}`} key={t.id} className="mt-10 grid items-center gap-10 md:grid-cols-2">
+      <div role="tabpanel" id={`panel-${t.id}`} aria-labelledby={`tab-${t.id}`} key={t.id} className="mt-8 grid items-center gap-6 md:mt-10 md:grid-cols-2 md:gap-10">
         <div>
           <span aria-hidden className="mb-4 grid h-12 w-12 place-items-center rounded-2xl bg-brand-tint text-2xl text-brand">{t.icon}</span>
-          <h3 className="display text-3xl">{t.title}</h3>
+          <h3 className="display text-2xl md:text-3xl">{t.title}</h3>
           <p className="mt-3 text-ink-soft">{t.text}</p>
           <ul className="mt-5 space-y-3 text-sm font-medium">
             {t.bullets.map((b) => <li key={b} className="flex items-start gap-3"><span aria-hidden className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border border-brand/50 text-[11px] text-brand">✓</span>{b}</li>)}
