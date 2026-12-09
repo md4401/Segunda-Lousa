@@ -3,10 +3,9 @@
 Tudo abaixo foi deixado de fora porque exige conta, chave, decisão ou conteúdo que eu não tenho.
 Itens marcados **[bloqueia o lançamento]** devem ser resolvidos antes de abrir para usuários reais.
 
-## 0. Deploy — **feito**
-Publicado no Stay Cloud: https://questeca.stayai.space/ (variáveis criadas no painel). Para republicar: `npx @staysdev/setup deploy`.
-Alternativa Vercel: o conector recusou (403); se quiser, importe `md4401/Questeca` em vercel.com e repita as variáveis do `.env.example`.
-Banco: schema e acervo-semente já aplicados no Neon. **Gire a senha do role `neondb_owner`** (passou pela conversa) e atualize `DATABASE_URL` no painel.
+## 0. Deploy — Vercel
+Hospedagem na Vercel (região `gru1`, perto do Neon em `sa-east-1`; ver `vercel.json`). Variáveis: as do `.env.example` (obrigatórias: `DATABASE_URL`, `AUTH_SECRET`; `APP_URL` pode ficar vazia, usa `VERCEL_PROJECT_PRODUCTION_URL`). Migrações rodam à parte: `pnpm db:migrate` com a `DATABASE_URL` de produção. Cada push na branch de produção publica; as demais branches geram preview.
+Webhooks de cobrança devem apontar para o novo domínio (`/api/billing/webhook`, `/api/billing/mercadopago`).
 
 ## 2. E-mail transacional e domínio próprio  **[bloqueia o lançamento]**
 Sem e-mail **não funcionam** verificação de conta, recuperação de senha nem convites por e-mail (o convite mostra o link para copiar).
