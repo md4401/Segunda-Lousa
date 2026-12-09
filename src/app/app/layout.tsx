@@ -122,7 +122,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </div>
         )}
         <Tour seen={ctx.user.prefs.tours ?? []} />
-        <div id="conteudo" className="mx-auto max-w-6xl p-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-6 sm:pb-8 lg:px-8 lg:py-8 xl:px-10 2xl:max-w-[84rem]">{children}</div>
+        <div id="conteudo" className="mx-auto max-w-6xl p-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-6 sm:pb-8 lg:px-8 lg:py-8 xl:px-10 2xl:max-w-[96rem]">{children}</div>
       </div>
 
       <MobileTabs tabs={tabs} more={more} orgs={ctx.orgs.map((o) => ({ id: o.id, name: o.name, kind: o.kind }))} activeOrgId={ctx.org.id} roleLabel={ROLE_LABEL[role]} switchOrg={switchOrgAction} logout={logoutAction} unread={unread} />

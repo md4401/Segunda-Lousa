@@ -30,16 +30,16 @@ export default function Home() {
           <div data-parallax="-0.15" className="absolute -right-24 top-24 h-[30rem] w-[30rem] rounded-full bg-[radial-gradient(circle,#D6E4FF_0%,transparent_60%)]" />
           <div className="absolute inset-0 bg-[radial-gradient(#C9D6F2_1px,transparent_1px)] [background-size:22px_22px] [mask-image:linear-gradient(to_bottom,black,transparent_75%)] opacity-60" />
         </div>
-        <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-4 lg:grid-cols-[1.05fr_1fr]">
+        <div className="relative mx-auto grid max-w-6xl 2xl:max-w-[88rem] items-center gap-14 px-4 lg:grid-cols-[1.05fr_1fr] 2xl:gap-24">
           <div className="text-center lg:text-left">
-            <h1 className="reveal text-[2.5rem] font-extrabold leading-[1.04] md:text-[3.5rem]" style={{ ["--d" as string]: "80ms" }}>
+            <h1 className="reveal text-[2.5rem] font-extrabold leading-[1.04] md:text-[3.5rem] 2xl:text-[4.75rem]" style={{ ["--d" as string]: "80ms" }}>
               A prova que só cobra o que você{" "}
               <span className="relative whitespace-nowrap text-brand">
                 ensinou.
                 <svg aria-hidden viewBox="0 0 220 18" className="absolute -bottom-2 left-0 w-full" preserveAspectRatio="none"><path d="M3 13 C 60 4, 140 4, 217 10" fill="none" stroke="#8DB6FF" strokeWidth="6" strokeLinecap="round" /></svg>
               </span>
             </h1>
-            <p className="reveal mx-auto mt-5 max-w-2xl text-lg text-ink-soft md:text-xl lg:mx-0" style={{ ["--d" as string]: "160ms" }}>
+            <p className="reveal mx-auto mt-5 max-w-2xl text-lg text-ink-soft md:text-xl 2xl:text-2xl lg:mx-0" style={{ ["--d" as string]: "160ms" }}>
               Questões reais de provas públicas, escolhidas pelo raciocínio que exigem. Você diz o que a turma estudou; a Segunda Lousa monta a prova, separa o gabarito e acompanha a correção até a próxima aula.
             </p>
             <div className="reveal mt-8 flex flex-wrap items-center justify-center gap-3 lg:justify-start" style={{ ["--d" as string]: "240ms" }}>
@@ -55,7 +55,7 @@ export default function Home() {
       </section>
 
       {/* O problema, com dados da TALIS 2024 (gatilho de rolagem + contagem) */}
-      <section aria-labelledby="dados" className="mx-auto max-w-6xl px-4">
+      <section aria-labelledby="dados" className="mx-auto max-w-6xl 2xl:max-w-[88rem] px-4">
         <div className="glass grid grid-cols-3 gap-px overflow-hidden md:grid-cols-[1.2fr_1fr_1fr_1fr]">
           <div className="col-span-3 bg-white/50 p-5 md:col-span-1 md:p-6">
             <h2 id="dados" className="text-2xl">Onde vai a semana do professor</h2>
@@ -71,7 +71,7 @@ export default function Home() {
       </section>
 
       {/* ANTES E DEPOIS */}
-      <section aria-labelledby="diferenca" className="mx-auto mt-16 md:mt-28 max-w-5xl px-4">
+      <section aria-labelledby="diferenca" className="mx-auto mt-16 md:mt-28 max-w-5xl 2xl:max-w-7xl px-4">
         <h2 id="diferenca" className="reveal display text-center text-4xl md:text-5xl">A diferença na <span className="text-brand">rotina</span></h2>
         <div className="mt-10 grid gap-5 md:grid-cols-2">
           <div className="reveal glass hidden p-7 md:block">
@@ -90,7 +90,7 @@ export default function Home() {
       </section>
 
       {/* NÚMEROS — só fatos do produto */}
-      <section aria-label="Em números" className="mx-auto mt-16 hidden max-w-5xl px-4 md:block">
+      <section aria-label="Em números" className="mx-auto mt-16 hidden max-w-5xl 2xl:max-w-7xl px-4 md:block">
         <dl className="glass grid grid-cols-2 gap-px overflow-hidden md:grid-cols-4">
           {[["R$ 0", "para começar, sem cartão"], ["0", "alunos cadastrados para a primeira prova"], ["A e B", "duas versões da prova, cada uma com seu gabarito"], ["1 foto", "por cartão-resposta corrigido"]].map(([n, l]) => (
             <div key={n} className="reveal bg-white/50 p-6 text-center">
@@ -101,7 +101,7 @@ export default function Home() {
       </section>
 
       {/* COMO FUNCIONA — sticky + scroll linked */}
-      <section id="como-funciona" className="mx-auto mt-16 md:mt-28 max-w-6xl scroll-mt-16 md:mt-28 px-4">
+      <section id="como-funciona" className="mx-auto mt-16 md:mt-28 max-w-6xl 2xl:max-w-[88rem] scroll-mt-16 md:mt-28 px-4">
         <div className="reveal mb-10 max-w-2xl">
           <p className="mono text-sm text-brand">Como funciona</p>
           <h2 className="display mt-2 text-4xl md:text-5xl">Do conteúdo da aula ao gabarito, em quatro passos.</h2>
@@ -110,7 +110,7 @@ export default function Home() {
       </section>
 
       {/* DIA A DIA — o que mais existe além da prova */}
-      <section id="dia-a-dia" className="mx-auto mt-16 md:mt-28 max-w-6xl scroll-mt-16 md:mt-28 px-4">
+      <section id="dia-a-dia" className="mx-auto mt-16 md:mt-28 max-w-6xl 2xl:max-w-[88rem] scroll-mt-16 md:mt-28 px-4">
         <div className="reveal mb-10 max-w-2xl">
           <p className="mono text-sm text-brand">Além da prova</p>
           <h2 className="display mt-2 text-4xl md:text-5xl">A rotina inteira do professor, num só lugar.</h2>
@@ -133,7 +133,7 @@ export default function Home() {
       </section>
 
       {/* RECURSOS — abas */}
-      <section id="recursos" className="mx-auto mt-16 md:mt-28 max-w-6xl scroll-mt-16 md:mt-28 px-4">
+      <section id="recursos" className="mx-auto mt-16 md:mt-28 max-w-6xl 2xl:max-w-[88rem] scroll-mt-16 md:mt-28 px-4">
         <div className="reveal mx-auto mb-10 max-w-2xl text-center">
           <p className="mono text-sm text-brand">Recursos</p>
           <h2 className="display mt-2 text-4xl md:text-5xl">Tudo o que você precisa, <span className="text-brand">num só lugar</span></h2>
@@ -143,7 +143,7 @@ export default function Home() {
       </section>
 
       {/* DISCIPLINAS */}
-      <section id="disciplinas" aria-labelledby="disc-h" className="mx-auto mt-16 md:mt-28 max-w-6xl scroll-mt-16 md:mt-28 px-4">
+      <section id="disciplinas" aria-labelledby="disc-h" className="mx-auto mt-16 md:mt-28 max-w-6xl 2xl:max-w-[88rem] scroll-mt-16 md:mt-28 px-4">
         <div className="reveal mx-auto mb-10 max-w-2xl text-center">
           <p className="mono text-sm text-brand">Disciplinas</p>
           <h2 id="disc-h" className="display mt-2 text-4xl md:text-5xl">Do 6º ano ao Ensino Médio, <span className="text-brand">a sua área</span></h2>
@@ -175,7 +175,7 @@ export default function Home() {
           <div data-parallax="0.3" className="absolute -left-10 top-10 grid grid-cols-6 gap-4 opacity-25">{Array.from({ length: 24 }, (_, k) => <span key={k} className="h-6 w-6 rounded-full border-2 border-white/80" style={{ background: k % 7 === 2 ? "#fff" : "transparent" }} />)}</div>
           <div data-parallax="-0.2" className="absolute -bottom-20 right-0 h-96 w-96 rounded-full bg-[radial-gradient(circle,#5B8CFF_0%,transparent_65%)] opacity-70" />
         </div>
-        <div className="relative mx-auto max-w-6xl px-4">
+        <div className="relative mx-auto max-w-6xl 2xl:max-w-[88rem] px-4">
           <p className="reveal mono text-sm text-[#BFD3FF]">Procedência</p>
           <h2 id="confianca" className="reveal display mt-3 max-w-3xl text-4xl leading-tight md:text-6xl">A IA ajuda. Quem decide é você.</h2>
           <div className="mt-12 grid gap-5 md:grid-cols-3">
@@ -196,7 +196,7 @@ export default function Home() {
       {/* PLANOS — preço em vidro */}
       <section id="planos" aria-labelledby="planos-h" className="relative mt-16 md:mt-28 scroll-mt-16 md:mt-28 overflow-hidden px-4">
         <div aria-hidden className="pointer-events-none absolute left-1/2 top-24 -z-10 h-[30rem] w-[60rem] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse,#C5D7FF_0%,transparent_65%)]" />
-        <div className="mx-auto max-w-6xl">
+        <div className="mx-auto max-w-6xl 2xl:max-w-[88rem]">
           <div className="reveal mx-auto mb-12 max-w-2xl text-center">
             <p className="mono text-sm text-brand">Planos</p>
             <h2 id="planos-h" className="display mt-2 text-4xl md:text-5xl">Comece grátis. Cresça quando a rotina pedir.</h2>
@@ -249,7 +249,7 @@ export default function Home() {
       </section>
 
       {/* CTA final */}
-      <section className="mx-auto mt-16 md:mt-28 max-w-6xl px-4">
+      <section className="mx-auto mt-16 md:mt-28 max-w-6xl 2xl:max-w-[88rem] px-4">
         <div className="reveal relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#0B1E52] via-[#1F4FE0] to-[#7BA6FF] p-8 text-center text-white shadow-2xl md:p-16">
           <div aria-hidden className="absolute -right-10 -top-10 flex gap-3 opacity-40">{["A", "B", "C", "D", "E"].map((L) => <span key={L} className="bubble" data-on={L === "C"}>{L}</span>)}</div>
           <h2 className="display relative mx-auto max-w-2xl text-4xl md:text-5xl">Sua próxima prova pode ficar pronta hoje.</h2>
@@ -268,7 +268,7 @@ export default function Home() {
 function HeroMockup() {
   const qs = ["Equações do 2º grau", "Equações do 2º grau", "Porcentagem"];
   return (
-    <figure className="reveal relative mx-auto w-full max-w-[34rem] pb-8 pt-2" style={{ ["--d" as string]: "200ms" }}>
+    <figure className="reveal relative mx-auto w-full max-w-[34rem] 2xl:max-w-[44rem] pb-8 pt-2" style={{ ["--d" as string]: "200ms" }}>
       <div className="relative rounded-[2rem] bg-brand-tint/80 p-5 pb-10 pt-6 ring-1 ring-line sm:p-8 sm:pb-14 [background-image:radial-gradient(#C9D6F2_1px,transparent_1px)] [background-size:22px_22px]">
         <div className="ml-auto w-[78%] rounded-md bg-white p-4 shadow-xl sm:p-5" style={{ fontFamily: "Georgia, serif" }}>
           <p className="text-center text-[8px] uppercase tracking-wider text-ink-soft">Demonstração · exemplo de diagramação</p>
@@ -282,7 +282,7 @@ function HeroMockup() {
           <p className="mt-3 text-[10px] font-bold">Questão 02</p>
           <div className="mt-1 space-y-1">{[96, 60].map((w) => <div key={w} className="h-1.5 rounded bg-[#E3E9F6]" style={{ width: `${w}%` }} />)}</div>
         </div>
-        <div className="absolute left-0 top-[22%] w-[58%] rounded-2xl bg-white p-4 shadow-2xl ring-1 ring-line sm:p-5">
+        <div className="absolute left-0 top-[36%] w-[58%] rounded-2xl bg-white p-4 shadow-2xl ring-1 ring-line sm:p-5">
           <p className="mono text-[9px] font-semibold uppercase tracking-[0.18em] text-ink-soft sm:text-[10px]">Seu acervo, sua prova</p>
           <p className="display mt-1 text-base sm:text-lg">Questões selecionadas</p>
           <ul className="mt-3 divide-y divide-line">

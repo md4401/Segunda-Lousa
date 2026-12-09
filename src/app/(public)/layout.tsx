@@ -7,7 +7,7 @@ export default async function PublicLayout({ children }: { children: React.React
   return (
     <>
       <header className="sticky top-0 z-50 px-3 pt-3">
-        <div className="glass mx-auto flex max-w-6xl items-center justify-between gap-4 rounded-full !bg-white/90 px-3 py-2 md:px-4">
+        <div className="glass mx-auto flex max-w-6xl 2xl:max-w-[88rem] items-center justify-between gap-4 rounded-full !bg-white/90 px-3 py-2 md:px-4">
           <Logo />
           <nav aria-label="Principal" className="hidden items-center gap-1 text-sm font-medium lg:flex">
             {[["/#como-funciona", "Como funciona"], ["/#recursos", "Recursos"], ["/#planos", "Planos"], ["/#duvidas", "Dúvidas"], ["/escolas", "Para escolas"]].map(([h, l]) => (
