@@ -16,3 +16,4 @@ __pycache__/
 # Rust
 rust/target/
 .vercel
+data/enem/
