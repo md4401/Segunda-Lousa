@@ -24,17 +24,20 @@ export default async function Editor({ params, searchParams }: { params: Promise
   const items = await getItems(id);
   const map = buildMap(items, a);
   await conflictsFor(id, a.scope); // itens fora do escopo entram no escopo automaticamente
-    const hist = await db.select().from(assessmentHistory).where(eq(assessmentHistory.assessmentId, id)).orderBy(desc(assessmentHistory.createdAt)).limit(8);
-  const [cls] = a.classId ? await db.select().from(classes).where(eq(classes.id, a.classId)).limit(1) : [];
-  const swaps = sp.trocar ? await swapAlternatives(id, sp.trocar, a) : [];
-  const pool = await loadPool("matematica", ctx.org.id);
   const inExam = new Set(items.map((i) => i.q.id));
-  const figMap = await figurasPorQuestao(items.map((i) => i.q.id));
+  // Consultas independentes em paralelo (cada uma é uma ida e volta ao banco).
+  const [hist, [cls], swaps, pool, figMap, pitems] = await Promise.all([
+    await db.select().from(assessmentHistory).where(eq(assessmentHistory.assessmentId, id)).orderBy(desc(assessmentHistory.createdAt)).limit(8),
+    a.classId ? await db.select().from(classes).where(eq(classes.id, a.classId)).limit(1) : [],
+    sp.trocar ? await swapAlternatives(id, sp.trocar, a) : [],
+    await loadPool("matematica", ctx.org.id),
+    await figurasPorQuestao(items.map((i) => i.q.id)),
+    a.parentId ? getItems(a.parentId) : Promise.resolve(null),
+  ]);
   const addable = pool.filter((q) => !inExam.has(q.id) && evaluate(toCandidate(q), { ...a.scope, willFall: a.scope.willFall }).ok).slice(0, 40);
 
   let parentCompare: { title: string; n: number; minutes: number; avgDiff: number } | null = null;
-  if (a.parentId) {
-    const pitems = await getItems(a.parentId);
+  if (pitems) {
     parentCompare = { title: "Original", n: pitems.length, minutes: Math.round(pitems.reduce((s, i) => s + i.q.estSeconds, 0) / 60), avgDiff: pitems.reduce((s, i) => s + i.q.difficulty, 0) / (pitems.length || 1) };
   }
   const myDiff = items.reduce((s, i) => s + i.q.difficulty, 0) / (items.length || 1);
