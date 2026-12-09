@@ -9,7 +9,7 @@ import { requireCtx } from "@/lib/session";
 import { loadAssessment, loadClass } from "@/lib/access";
 import {
   loadPool, runSelection, explainReason, getItems, evenPoints, pushHistory, restoreHistory, lastHistory, renumber,
-  conflictsFor, curarComIA, ensureVersion, toCandidate, usedQuestionIdsForClass, type QRow,
+  conflictsFor, examSubject, curarComIA, ensureVersion, toCandidate, usedQuestionIdsForClass, type QRow,
 } from "@/lib/assessments";
 import { consumeAssembly, planInfo } from "@/lib/billing";
 import { selecionarPorTemas } from "@/lib/montar";
@@ -100,9 +100,10 @@ export async function saveScopeAction(id: string, _: FormState, fd: FormData): P
   const keepIds = keep.map((k) => k.q.id);
   await db.update(assessments).set({ title: p.data.title, scope, wantedCount: p.data.wantedCount, durationMin: p.data.durationMin, totalPoints: String(p.data.totalPoints), filters, updatedAt: new Date() }).where(eq(assessments.id, id));
 
-  const pool = await loadPool("matematica", ctx.org.id);
-  const used = await usedQuestionIdsForClass(a.classId);
   const cls0 = a.classId ? (await loadClass(ctx, a.classId)).cls : null;
+  const subj = examSubject(existing, cls0?.subject);
+  const pool = await loadPool(subj, ctx.org.id);
+  const used = await usedQuestionIdsForClass(a.classId);
   const falta = Math.max(0, p.data.wantedCount - keepIds.length);
   // As regras montam uma lista maior de candidatas válidas; a IA escolhe as melhores para este tema, turma e tempo.
   const { result: bruto, byId } = runSelection(pool, scope, { wantedCount: keepIds.length + Math.min(45, falta * 3), durationMin: p.data.durationMin, filters }, used, keepIds);
@@ -114,7 +115,7 @@ export async function saveScopeAction(id: string, _: FormState, fd: FormData): P
   if (!result.picks.length) {
     const cls = cls0;
     const temas = scope.willFall.map(topicName);
-    fb = (await selecionarPorTemas({ orgId: ctx.org.id, temas, subject: "matematica", grade: cls?.grade ?? "9", count: p.data.wantedCount - keepIds.length, insts: filters.institutions, usedIds: [...used, ...keepIds] })).picked;
+    fb = (await selecionarPorTemas({ orgId: ctx.org.id, temas, subject: subj, grade: cls?.grade ?? "9", count: p.data.wantedCount - keepIds.length, insts: filters.institutions, usedIds: [...used, ...keepIds] })).picked;
   }
   // Cota: conta na primeira gravação com ao menos um item elegível; sem consumo se nada for encontrado.
   if (result.picks.length > 0 || fb.length > 0) {
@@ -345,7 +346,7 @@ export async function createSecondCallAction(id: string) {
   if (!info.features.second) redirect(`/app/provas/${id}/aplicacao?erro=${encodeURIComponent("Segunda chamada está disponível nos planos Professor e Escola.")}`);
   const items = await getItems(id);
   if (!items.length) redirect(`/app/provas/${id}?erro=${encodeURIComponent("A prova original não tem itens.")}`);
-  const pool = await loadPool("matematica", ctx.org.id);
+  const pool = await loadPool(examSubject(items), ctx.org.id);
   // evita duplicatas entre cadernos: exclui as originais e quem compartilha estímulo com elas
   const usedIds = new Set(items.map((i) => i.q.id));
   const usedStim = new Set(items.map((i) => i.q.stimulusId).filter(Boolean));
@@ -370,7 +371,7 @@ export async function createFollowUpAction(classId: string, kind: "retomada" | "
   const topics = fd.getAll("topics").map(String).filter((s) => TOPICS.some((t) => t.slug === s));
   if (!topics.length) redirect(`/app/turmas/${classId}/relatorios?erro=${encodeURIComponent("Escolha ao menos um conteúdo.")}`);
   const scope: Scope = { willFall: topics, prerequisite: [], notTaught: [], confirm: [], sources: {} };
-  const pool = await loadPool("matematica", ctx.org.id);
+  const pool = await loadPool(cls.subject, ctx.org.id);
   const allTopics = new Set(topics);
   for (const q of pool) for (const s of q.assessed) if (allTopics.has(s)) for (const p of q.prerequisites) if (!allTopics.has(p)) scope.prerequisite.push(p);
   scope.prerequisite = [...new Set(scope.prerequisite)];
@@ -388,4 +389,15 @@ export async function createFollowUpAction(classId: string, kind: "retomada" | "
     reason: (byId.get(pk.id)!.assessed.some((s) => topics.includes(s)) ? "Prática do conteúdo em foco. " : "Pré-requisito. ") + explainReason(byId.get(pk.id)!, pk.matched),
   })));
   redirect(`/app/provas/${a.id}?achou=${result.found}&pedido=${wanted}`);
+}
+
+/* ---------- 7) Duplicar prova (usar como modelo) ---------- */
+export async function duplicateAssessmentAction(id: string) {
+  const ctx = await requireCtx();
+  const a = await loadAssessment(ctx, id);
+  const items = await db.select().from(assessmentItems).where(eq(assessmentItems.assessmentId, id)).orderBy(asc(assessmentItems.position));
+  const [b] = await db.insert(assessments).values({ orgId: a.orgId, classId: a.classId, ownerId: ctx.user.id, title: `${a.title} (cópia)`.slice(0, 140), scope: a.scope, totalPoints: a.totalPoints, durationMin: a.durationMin, wantedCount: a.wantedCount, filters: a.filters, layout: a.layout }).returning();
+  if (items.length) await db.insert(assessmentItems).values(items.map((i) => ({ assessmentId: b.id, questionId: i.questionId, position: i.position, points: i.points, pinned: i.pinned, reason: i.reason, manual: i.manual, scopeAck: i.scopeAck, override: i.override })));
+  await audit(ctx.user.id, ctx.org.id, "assessment.duplicated", b.id, { from: id });
+  redirect(`/app/provas/${b.id}`);
 }

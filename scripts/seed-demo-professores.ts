@@ -71,7 +71,7 @@ for (const prof of PROFS) {
     prefs: { tours: ["inicio", "provas", "notas", "chamada"], materiais: [prof.subjectLabel] },
   }).returning();
   const [org] = await db.insert(S.orgs).values({ name: prof.escola, kind: "school", ownerId: u.id, city: prof.city, uf: prof.uf, schoolManual: true }).returning();
-  await db.insert(S.memberships).values({ orgId: org.id, userId: u.id, role: "admin" });
+  await db.insert(S.memberships).values({ orgId: org.id, userId: u.id, role: "teacher" });
   await db.insert(S.subscriptions).values({ orgId: org.id, plan: "teacher", periodStart: new Date(now.getTime() - 40 * 864e5), periodEnd: new Date(now.getTime() + 325 * 864e5) });
 
   // questões reais liberadas da disciplina, para as provas

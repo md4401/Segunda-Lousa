@@ -19,6 +19,14 @@ export async function loadPool(subject = "matematica", orgId?: string) {
   return rows;
 }
 
+/** Disciplina da prova: a mais frequente entre as questões; sem questões, a da turma; por último, matemática. */
+export function examSubject(items: { q: { subject: string } }[], classSubject?: string | null) {
+  const n = new Map<string, number>();
+  for (const { q } of items) n.set(q.subject, (n.get(q.subject) ?? 0) + 1);
+  const top = [...n].sort((a, b) => b[1] - a[1])[0]?.[0];
+  return top ?? classSubject ?? "matematica";
+}
+
 export async function usedQuestionIdsForClass(classId: string | null) {
   if (!classId) return [] as string[];
   const rows = await db

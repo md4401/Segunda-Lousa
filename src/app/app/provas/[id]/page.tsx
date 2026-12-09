@@ -5,7 +5,7 @@ import { figurasPorQuestao } from "@/lib/figuras";
 import { Figuras } from "@/components/figuras";
 import { requireCtx } from "@/lib/session";
 import { loadAssessment } from "@/lib/access";
-import { getItems, buildMap, conflictsFor, swapAlternatives, loadPool, toCandidate } from "@/lib/assessments";
+import { getItems, examSubject, buildMap, conflictsFor, swapAlternatives, loadPool, toCandidate } from "@/lib/assessments";
 import { db } from "@/db";
 import { assessmentHistory, classes } from "@/db/schema";
 import { Form, Field, SubmitButton, ConfirmButton } from "@/components/form";
@@ -25,22 +25,33 @@ export default async function Editor({ params, searchParams }: { params: Promise
   const map = buildMap(items, a);
   await conflictsFor(id, a.scope); // itens fora do escopo entram no escopo automaticamente
   const inExam = new Set(items.map((i) => i.q.id));
+  const cls0 = !items.length && a.classId ? (await db.select({ subject: classes.subject }).from(classes).where(eq(classes.id, a.classId)).limit(1))[0] : undefined;
   // Consultas independentes em paralelo (cada uma é uma ida e volta ao banco).
   const [hist, [cls], swaps, pool, figMap, pitems] = await Promise.all([
     await db.select().from(assessmentHistory).where(eq(assessmentHistory.assessmentId, id)).orderBy(desc(assessmentHistory.createdAt)).limit(8),
     a.classId ? await db.select().from(classes).where(eq(classes.id, a.classId)).limit(1) : [],
     sp.trocar ? await swapAlternatives(id, sp.trocar, a) : [],
-    await loadPool("matematica", ctx.org.id),
+    await loadPool(examSubject(items, cls0?.subject), ctx.org.id),
     await figurasPorQuestao(items.map((i) => i.q.id)),
     a.parentId ? getItems(a.parentId) : Promise.resolve(null),
   ]);
-  const addable = pool.filter((q) => !inExam.has(q.id) && evaluate(toCandidate(q), { ...a.scope, willFall: a.scope.willFall }).ok).slice(0, 40);
+  // Conteúdos etiquetados só existem para matemática; nas demais disciplinas a lista vem do acervo liberado, com gabarito.
+  const tagged = items.some(({ q }) => q.assessed.length > 0);
+  const addable = pool.filter((q) => !inExam.has(q.id) && (tagged ? evaluate(toCandidate(q), { ...a.scope, willFall: a.scope.willFall }).ok : q.status === "released" && !q.voided && !!q.statement && !!q.answer)).slice(0, 40);
 
   let parentCompare: { title: string; n: number; minutes: number; avgDiff: number } | null = null;
   if (pitems) {
     parentCompare = { title: "Original", n: pitems.length, minutes: Math.round(pitems.reduce((s, i) => s + i.q.estSeconds, 0) / 60), avgDiff: pitems.reduce((s, i) => s + i.q.difficulty, 0) / (pitems.length || 1) };
   }
   const myDiff = items.reduce((s, i) => s + i.q.difficulty, 0) / (items.length || 1);
+  const checks: [string, boolean][] = [
+    ["Tem questões", items.length > 0],
+    ["Pontos somam o total da prova", items.length > 0 && Math.abs(map.points - Number(a.totalPoints)) <= 0.009],
+    ["Todas as questões têm gabarito", items.length > 0 && items.every(({ q }) => !!q.answer)],
+    ["Cabe no tempo planejado", items.length > 0 && map.minutes <= a.durationMin],
+    ["Turma definida", !!a.classId],
+  ];
+  const ready = checks.every(([, ok]) => ok);
   const found = sp.achou ? Number(sp.achou) : null;
   const wanted = sp.pedido ? Number(sp.pedido) : null;
 
@@ -124,6 +135,14 @@ export default async function Editor({ params, searchParams }: { params: Promise
             <Link className="link-btn mt-2 inline-block" href="/app/banco">Abrir busca completa do banco</Link>
           </div></details>
         </>} side={<>
+          <section className={ready ? "card-tint" : "card"} aria-labelledby="pronta-h">
+            <h2 id="pronta-h" className="mb-2 text-lg">{ready ? "Pronta para aplicar" : "Falta pouco"} <span className="hint">· {checks.filter(([, ok]) => ok).length}/{checks.length}</span></h2>
+            <ul className="space-y-1 text-sm">{checks.map(([t, ok]) => <li key={t} className={ok ? "" : "text-amber"}>{ok ? "✓" : "○"} {t}</li>)}</ul>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Link className="btn btn-sm" href={`/app/provas/${id}/previa`}>{ready ? "Gerar prova e gabarito" : "Ver prévia"}</Link>
+              {!checks[1][1] && items.length > 0 && <form action={redistributePointsAction.bind(null, id)}><button className="btn btn-ghost btn-sm" type="submit">Ajustar pontos</button></form>}
+            </div>
+          </section>
           <section className="card-tint" aria-labelledby="mapa-h">
             <h2 id="mapa-h" className="mb-2 text-lg">Mapa da prova</h2>
             <p className="text-sm font-bold">Por conteúdo</p>
