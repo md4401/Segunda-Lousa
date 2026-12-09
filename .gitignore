@@ -13,3 +13,6 @@ coverage
 .staycloud/
 questeca-producao.env.txt
 __pycache__/
+
+# Rust
+rust/target/

@@ -10,3 +10,4 @@ node_modules/
 .next/
 *.tsbuildinfo
 .env.test.local
+rust/target/
