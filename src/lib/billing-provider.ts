@@ -6,6 +6,7 @@ import { subscriptions, invoices, billingEvents, memberships } from "@/db/schema
 import { env } from "@/lib/env";
 import { notify } from "@/lib/audit";
 import { PLANS } from "@/lib/core/plans";
+import { rs } from "@/lib/rust";
 
 export type ProviderName = "stripe" | "mercadopago" | "mock" | "none";
 export function providerName(): ProviderName {
@@ -76,14 +77,8 @@ export async function reactivate(orgId: string) {
   await db.update(subscriptions).set({ cancelAtPeriodEnd: false, status: "active" }).where(eq(subscriptions.orgId, orgId));
 }
 
-export function verifyStripeSignature(payload: string, header: string, secret: string, toleranceSec = 300) {
-  const parts = Object.fromEntries(header.split(",").map((p) => p.split("=") as [string, string]));
-  const t = parts.t; const v1 = header.split(",").filter((p) => p.startsWith("v1=")).map((p) => p.slice(3));
-  if (!t || !v1.length) return false;
-  if (Math.abs(Date.now() / 1000 - Number(t)) > toleranceSec) return false;
-  const expected = crypto.createHmac("sha256", secret).update(`${t}.${payload}`).digest("hex");
-  return v1.some((sig) => sig.length === expected.length && crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected)));
-}
+export const verifyStripeSignature = (payload: string, header: string, secret: string, toleranceSec = 300) =>
+  rs<boolean>("verifyStripeSignature", payload, header, secret, toleranceSec, Date.now()); // HMAC no núcleo Rust (servicos.rs)
 
 type StripeEvent = { id: string; type: string; data: { object: Record<string, unknown> } };
 
@@ -135,13 +130,8 @@ export async function handleStripeEvent(ev: StripeEvent) {
 }
 
 /* ---------- Mercado Pago ---------- */
-export function verifyMercadoPagoSignature(o: { xSignature: string; xRequestId: string; dataId: string; secret: string }) {
-  const parts = Object.fromEntries(o.xSignature.split(",").map((p) => p.trim().split("=") as [string, string]));
-  if (!parts.ts || !parts.v1) return false;
-  const manifest = `id:${o.dataId.toLowerCase()};request-id:${o.xRequestId};ts:${parts.ts};`;
-  const expected = crypto.createHmac("sha256", o.secret).update(manifest).digest("hex");
-  return parts.v1.length === expected.length && crypto.timingSafeEqual(Buffer.from(parts.v1), Buffer.from(expected));
-}
+export const verifyMercadoPagoSignature = (o: { xSignature: string; xRequestId: string; dataId: string; secret: string }) =>
+  rs<boolean>("verifyMercadoPagoSignature", o.xSignature, o.xRequestId, o.dataId, o.secret);
 
 /** Confirma um pagamento consultando a API (não confia no corpo da notificação) e libera 30 dias do plano Professor. Idempotente por pagamento. */
 export async function handleMercadoPagoPayment(paymentId: string) {

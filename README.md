@@ -27,6 +27,11 @@ pnpm e2e         # cenários AV-01..08 e SA-01..10 do PRD + P2, em navegador rea
 **MVP do professor** (novidades): **cartão com QR** (`/app/escanear`, `/app/g/[token]`: escaneou, conferiu, a nota vai para a turma e a coordenação é avisada); **planos de aula** (`/app/planos-de-aula`: tema → documento escolar, edita, baixa em Word, envia à coordenação); **pareceres descritivos** (por turma, em `/pareceres`: registros rápidos do mês viram rascunho por aluno, você aprova); **Aula de Agora** no Início (grade de horários em todas as suas escolas → turma, plano e chamada de um toque); **Radar de alunos** (`/app/radar`: queda brusca de nota, faltas seguidas, frequência baixa; avisa a coordenação). Sem chave de IA tudo funciona por modelos; com `AI_PROVIDER=anthropic` planos e pareceres são redigidos pela IA.
 Decisões: mensagens atualizam por consulta a cada 4 s (sem WebSocket); lembretes de agenda surgem ao abrir o sistema (sem agendador).
 
+## Núcleo em Rust
+As regras puras (notas, cotas, permissões, busca, seleção de questões, agenda, quiz, radar, parecer, classificação, assinaturas de webhook etc.) vivem em `rust/core` e rodam no servidor como WASM (`rust/wasm`). Os arquivos de `src/lib/core/*.ts` são wrappers finos com a mesma API; o WASM vem embutido em `src/lib/rust/wasm-bytes.ts`, então **o deploy não precisa de Rust**.
+Para alterar uma regra: edite `rust/core/src`, rode `pnpm rust:test` e `pnpm rust:build` (requer `rustup target add wasm32-unknown-unknown` e `cargo install wasm-bindgen-cli`) e commite o WASM gerado. As tabelas de dados (entidades de busca, tópicos, temas) continuam em TypeScript e são exportadas por `pnpm rust:data`; `tests/rust-data.test.ts` falha se estiverem fora de sincronia.
+Ficam em TypeScript, de propósito: UI e módulos usados por componentes de cliente (`scan`, `richtext`, `chat`, `sorteio`, `tours`, `onboarding`), tudo que usa `Intl`/`localeCompare`, sorteios com gerador injetado, esquemas zod (`deck`), o catálogo de provas oficiais (JSON grande por chamada), hash de senha (scrypt nativo do Node) e todo I/O (banco, rede, PDF/DOCX/PPTX).
+
 ## Estrutura
 `src/lib/core` regras puras testadas · `src/app` telas e ações · `src/lib` serviços (PDF, DOCX, IA, cobrança) · `e2e` testes de ponta a ponta · `drizzle` migrações.
 Pendências que dependem de você: **PENDING.md**.

@@ -1,0 +1,15 @@
+[package]
+name = "segunda-core"
+version = "0.1.0"
+edition = "2021"
+description = "Regras puras da Segunda Lousa (porte de src/lib/core)"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+regex = "1"
+url = "2"
+hmac = "0.12"
+sha2 = "0.10"
+base64 = "0.22"
+unicode-normalization = "0.1"

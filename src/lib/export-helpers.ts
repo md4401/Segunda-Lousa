@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { users, orgs, applications, assessmentVersions } from "@/db/schema";
 import { buildSnapshot, ensureVersion, latestVersion, getItems, type Snapshot } from "@/lib/assessments";
 import type { Ctx } from "@/lib/session";
+import { rs } from "@/lib/rust";
 
 /** Snapshot de uma versão específica (por aplicação/versão) ou do rascunho atual com cabeçalho da escola. */
 export async function snapshotFor(ctx: Ctx, a: Parameters<typeof buildSnapshot>[0], opts: { versionId?: string; draft?: boolean }) {
@@ -30,5 +31,5 @@ export async function ownerName(userId: string) {
 export const pdfResponse = (bytes: Uint8Array, name: string, inline = false) =>
   new Response(Buffer.from(bytes), { headers: { "Content-Type": "application/pdf", "Content-Disposition": `${inline ? "inline" : "attachment"}; filename="${name}"`, "Cache-Control": "private, no-store" } });
 
-export const slug = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "").toLowerCase().slice(0, 50) || "prova";
+export const slug = (s: string) => rs<string>("slug", s); // núcleo Rust (servicos.rs)
 export { getItems, applications };

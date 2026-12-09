@@ -1,4 +1,4 @@
-import { eq, and, count, gte } from "drizzle-orm";
+import { eq, and, count, gte, inArray } from "drizzle-orm";
 import { requireCtx } from "@/lib/session";
 import { db } from "@/db";
 import { memberships, users, invitations, classes, classTeachers, assessments, applications, documents } from "@/db/schema";
@@ -54,15 +54,20 @@ export default async function Escola({ searchParams }: { searchParams: Promise<{
 
   const isAdmin = can(ctx.org.role, "org.manage");
   const canSeeMembers = can(ctx.org.role, "member.view");
-  const members = canSeeMembers ? await db.select({ m: memberships, u: users }).from(memberships).innerJoin(users, eq(users.id, memberships.userId)).where(and(eq(memberships.orgId, ctx.org.id), eq(memberships.status, "active"))) : [];
-  const invs = isAdmin ? await db.select().from(invitations).where(eq(invitations.orgId, ctx.org.id)) : [];
-  const cls = await db.select().from(classes).where(and(eq(classes.orgId, ctx.org.id), eq(classes.archived, false)));
-  const assigns = await db.select().from(classTeachers);
-  const info = await planInfo(ctx.org.id);
   const since = new Date(Date.now() - 30 * 864e5);
-  const [nAssess] = await db.select({ n: count() }).from(assessments).where(and(eq(assessments.orgId, ctx.org.id), gte(assessments.createdAt, since)));
-  const [nApps] = await db.select({ n: count() }).from(applications).where(and(eq(applications.orgId, ctx.org.id), gte(applications.createdAt, since)));
-  const pendingDocs = await db.select().from(documents).where(and(eq(documents.orgId, ctx.org.id), eq(documents.status, "in_review")));
+  // Consultas independentes em paralelo (cada uma é uma ida e volta ao banco).
+  const membersQ = (async () => canSeeMembers ? await db.select({ m: memberships, u: users }).from(memberships).innerJoin(users, eq(users.id, memberships.userId)).where(and(eq(memberships.orgId, ctx.org.id), eq(memberships.status, "active"))) : [])();
+  const [members, invs, cls, assigns, info, [nAssess], [nApps], pendingDocs] = await Promise.all([
+    membersQ,
+    isAdmin ? await db.select().from(invitations).where(eq(invitations.orgId, ctx.org.id)) : [],
+    await db.select().from(classes).where(and(eq(classes.orgId, ctx.org.id), eq(classes.archived, false))),
+    // só as atribuições dos membros desta escola (antes lia a tabela inteira, de todas as escolas)
+    membersQ.then((ms) => (ms.length ? db.select().from(classTeachers).where(inArray(classTeachers.userId, ms.map((r) => r.u.id))) : [])),
+    await planInfo(ctx.org.id),
+    await db.select({ n: count() }).from(assessments).where(and(eq(assessments.orgId, ctx.org.id), gte(assessments.createdAt, since))),
+    await db.select({ n: count() }).from(applications).where(and(eq(applications.orgId, ctx.org.id), gte(applications.createdAt, since))),
+    await db.select().from(documents).where(and(eq(documents.orgId, ctx.org.id), eq(documents.status, "in_review"))),
+  ]);
 
   return (
     <div className="space-y-6">

@@ -27,22 +27,25 @@ export default async function Correcao({ params, searchParams }: { params: Promi
   const apps = await db.select().from(applications).where(eq(applications.assessmentId, id)).orderBy(desc(applications.createdAt));
   if (!apps.length) return <div className="card"><p>Esta prova ainda não foi aplicada. Marque a aplicação para registrar respostas e corrigir.</p><Link className="btn mt-3" href={`/app/provas/${id}/aplicacao`}>Ir para a aplicação</Link></div>;
   const current = apps.find((x) => x.id === sp.app) ?? apps[0];
-  const { cls } = await loadApplication(ctx, current.id);
-  const data = await applicationData(current);
-  const sheets = await db.select({ id: answerSheets.id, status: answerSheets.status, note: answerSheets.note, detected: answerSheets.detected, studentId: answerSheets.studentId }).from(answerSheets).where(and(eq(answerSheets.applicationId, current.id)));
+  // Consultas independentes em paralelo (cada uma é uma ida e volta ao banco).
+  const [{ cls }, data, sheets, info, keyChanges, links] = await Promise.all([
+    loadApplication(ctx, current.id),
+    applicationData(current),
+    await db.select({ id: answerSheets.id, status: answerSheets.status, note: answerSheets.note, detected: answerSheets.detected, studentId: answerSheets.studentId }).from(answerSheets).where(and(eq(answerSheets.applicationId, current.id))),
+    planInfo(ctx.org.id),
+    (async () => {
+      if (!current.versionId) return [] as { position: number; from: string | null; to: string | null }[];
+      const [ver] = await db.select().from(assessmentVersions).where(eq(assessmentVersions.id, current.versionId)).limit(1);
+      const snap = (ver?.snapshot ?? { items: [] }) as Snapshot;
+      const cur = snap.items.length ? await db.select({ id: questions.id, answer: questions.answer }).from(questions).where(inArray(questions.id, snap.items.map((i) => i.questionId))) : [];
+      const am = new Map(cur.map((c) => [c.id, c.answer]));
+      return snap.items.filter((i) => am.get(i.questionId) && am.get(i.questionId) !== i.answer).map((i) => ({ position: i.position, from: i.answer, to: am.get(i.questionId) ?? null }));
+    })(),
+    current.kind === "external" ? [] : await db.select().from(digitalLinks).where(eq(digitalLinks.applicationId, current.id)),
+  ]);
   const pendingSheets = sheets.filter((s) => s.status === "pending_review");
-  const info = await planInfo(ctx.org.id);
   const rules = rulesFrom(ctx.org.settings);
   const done = data.rows.filter((r) => r.complete || r.absent).length;
-  let keyChanges: { position: number; from: string | null; to: string | null }[] = [];
-  if (current.versionId) {
-    const [ver] = await db.select().from(assessmentVersions).where(eq(assessmentVersions.id, current.versionId)).limit(1);
-    const snap = (ver?.snapshot ?? { items: [] }) as Snapshot;
-    const cur = snap.items.length ? await db.select({ id: questions.id, answer: questions.answer }).from(questions).where(inArray(questions.id, snap.items.map((i) => i.questionId))) : [];
-    const am = new Map(cur.map((c) => [c.id, c.answer]));
-    keyChanges = snap.items.filter((i) => am.get(i.questionId) && am.get(i.questionId) !== i.answer).map((i) => ({ position: i.position, from: i.answer, to: am.get(i.questionId) ?? null }));
-  }
-  const links = current.kind === "external" ? [] : await db.select().from(digitalLinks).where(eq(digitalLinks.applicationId, current.id));
   const expectedCode = `${current.id.slice(0, 8).toUpperCase()}-V${data.key.versionNumber ?? 0}`;
   return (
     <div className="space-y-6">

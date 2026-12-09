@@ -1,5 +1,6 @@
 import { randomBytes, createHash, scrypt as _scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
+import { rs } from "@/lib/rust";
 const scrypt = promisify(_scrypt) as (pw: string, salt: Buffer, len: number) => Promise<Buffer>;
 
 export const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
@@ -19,8 +20,4 @@ export async function verifyPassword(pw: string, stored: string) {
   return key.length === expected.length && timingSafeEqual(key, expected);
 }
 
-export function passwordProblem(pw: string): string | null {
-  if (pw.length < 8) return "A senha precisa ter pelo menos 8 caracteres.";
-  if (!/[a-zA-Z]/.test(pw) || !/\d/.test(pw)) return "Use letras e números na senha.";
-  return null;
-}
+export const passwordProblem = (pw: string) => rs<string | null>("passwordProblem", pw); // regra no núcleo Rust (servicos.rs)
