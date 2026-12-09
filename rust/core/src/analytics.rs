@@ -55,4 +55,4 @@ pub fn distribution(values: &[f64], scale_max: f64, buckets: usize) -> Vec<Bucke
     }
     out
 }
-pub fn mean(v: &[f64]) -> Option<f64> { if v.is_empty() { None } else { Some(v.iter().sum::<f64>() / v.len() as f64) } }
+pub fn mean(v: &[f64]) -> Option<f64> { if v.is_empty() { None } else { Some(crate::js::sum(v.iter().copied()) / v.len() as f64) } }

@@ -6,13 +6,14 @@ import { users, orgs, authTokens, invitations } from "@/db/schema";
 import { randomToken, sha256 } from "@/lib/crypto";
 import { sendMail, layoutMail } from "@/lib/email";
 import { env } from "@/lib/env";
+import { rs } from "@/lib/rust";
 
 export async function ip() {
   const h = await headers();
   return (h.get("x-forwarded-for") ?? "local").split(",")[0].trim();
 }
 
-export const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+export const escapeHtml = (s: string) => rs<string>("escapeHtml", s); // núcleo Rust (servicos.rs)
 
 export async function issueToken(userId: string, kind: "verify" | "reset" | "login", ttlMin: number, payload?: string) {
   const token = randomToken(32);

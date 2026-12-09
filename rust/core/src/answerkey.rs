@@ -48,11 +48,11 @@ pub fn parse_answer_key(input: &str, total: f64) -> ParsedKey {
         }
         return err(format!("Item {}: “{t}” inválido. Use A–E ou D(Critério=pontos).", i + 1));
     }
-    let d_sum: f64 = rubrics.values().map(|r| r.iter().map(|c| c.points).sum::<f64>()).sum();
+    let d_sum: f64 = crate::js::sum(rubrics.values().map(|r| crate::js::sum(r.iter().map(|c| c.points))));
     let n_obj = key.iter().filter(|k| *k != "*").count() as f64;
     if d_sum > total + 1e-9 { return err("A soma dos critérios das discursivas excede o total da prova.".into()); }
     let each = if n_obj > 0.0 { (((total - d_sum) / n_obj) * 100.0).floor() / 100.0 } else { 0.0 };
-    let points = key.iter().enumerate().map(|(i, k)| if k == "*" { rubrics[&i].iter().map(|c| c.points).sum() } else { each }).collect();
+    let points = key.iter().enumerate().map(|(i, k)| if k == "*" { crate::js::sum(rubrics[&i].iter().map(|c| c.points)) } else { each }).collect();
     ParsedKey::Ok { key, points, rubrics }
 }
 

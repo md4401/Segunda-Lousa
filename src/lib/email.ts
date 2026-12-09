@@ -1,11 +1,13 @@
 import "server-only";
 import { db } from "@/db";
 import { events } from "@/db/schema";
+import { rs } from "@/lib/rust";
 
 /** Aceita o remetente colado com aspas ou espaços extras no painel (ex.: "Nome <a@b.com>") e valida o formato. */
 export function remetente() {
   const raw = (process.env.EMAIL_FROM ?? "").trim().replace(/^["'`]+|["'`]+$/g, "").trim();
-  if (/^[^<>]+<[^<>\s@]+@[^<>\s@]+\.[^<>\s@]+>$/.test(raw) || /^[^<>\s@]+@[^<>\s@]+\.[^<>\s@]+$/.test(raw)) return raw;
+  const ok = rs<string | null>("normalizeSender", raw);
+  if (ok) return ok;
   if (raw) console.error(`EMAIL_FROM inválido ("${raw}"). Use: Nome <usuario@dominio-verificado.com>`);
   return "Segunda Lousa <onboarding@resend.dev>";
 }
@@ -30,9 +32,5 @@ export async function sendMail(opts: { to: string; subject: string; html: string
 
 export const emailEnabled = () => !!process.env.RESEND_API_KEY;
 
-export function layoutMail(title: string, bodyHtml: string, cta?: { href: string; label: string }) {
-  return `<div style="font-family:system-ui,sans-serif;max-width:520px;margin:auto;color:#0A1A3F">
-  <h2 style="font-family:Georgia,serif;color:#1F4FE0">Segunda Lousa</h2><h3>${title}</h3>${bodyHtml}
-  ${cta ? `<p><a href="${cta.href}" style="background:#1F4FE0;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;display:inline-block">${cta.label}</a></p><p style="font-size:12px;color:#666">Se o botão não funcionar, copie: ${cta.href}</p>` : ""}
-  </div>`;
-}
+export const layoutMail = (title: string, bodyHtml: string, cta?: { href: string; label: string }) =>
+  rs<string>("layoutMail", title, bodyHtml, cta ? [cta.href, cta.label] : null); // template no núcleo Rust (servicos.rs)

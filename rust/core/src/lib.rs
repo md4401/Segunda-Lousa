@@ -16,6 +16,15 @@ pub mod card_token;
 pub mod json;
 pub mod intake;
 pub mod listas;
+pub mod servicos;
+pub mod search;
+pub mod classificacao;
+pub mod selection;
+pub mod calendar;
+pub mod quiz;
+pub mod radar;
+pub mod opinion;
+pub mod schools_import;
 
 #[cfg(test)]
 mod tests {

@@ -1,4 +1,5 @@
 import { norm } from "./search";
+import { rs } from "../rust";
 
 /** Tema e série indicada de cada questão do banco. Regras determinísticas (sem IA): a IA refina depois com scripts/classificar-questoes-ia.ts. */
 export type Tema = { nome: string; subject: string; kw: string[]; series: string[] };
@@ -68,23 +69,8 @@ export const TEMAS: Tema[] = [
   T("arte", "Arte e movimentos artísticos", ["em1", "em2"], "pintura", "escultura", "arquitetura", "vanguarda", "impressionismo", "cubismo", "arte moderna", "semana de arte moderna", "teatro", "dança"),
 ];
 
-const has = (hay: string, kw: string) => (` ${hay} `).includes(kw.length < 5 ? ` ${kw} ` : kw);
-
 export type Classif = { tema: string; subject: string; series: string[]; confianca: "alta" | "baixa" };
 
-/** Escolhe o tema pelo maior número de palavras-chave (título e enunciado pesam mais que as alternativas). */
-export function classificar(q: { subject: string; title?: string | null; statement?: string | null; alternatives?: { text: string }[] | null }): Classif {
-  const head = norm(`${q.title ?? ""} ${(q.statement ?? "")}`);
-  const alts = norm((q.alternatives ?? []).map((a) => a.text).join(" "));
-  const livre = q.subject === "interdisciplinar" || q.subject === "ciencias";
-  let best: { t: Tema; s: number } | null = null;
-  for (const t of TEMAS) {
-    if (!livre && t.subject !== q.subject && !(q.subject === "lingua-portuguesa" && t.subject === "literatura") && !(q.subject === "literatura" && t.subject === "lingua-portuguesa")) continue;
-    let s = 0;
-    for (const k of t.kw) { if (has(head, k)) s += 2; else if (has(alts, k)) s += 1; }
-    if (s > 0 && (!best || s > best.s)) best = { t, s };
-  }
-  if (best && best.s >= 2) return { tema: best.t.nome, subject: livre ? best.t.subject : q.subject, series: best.t.series, confianca: best.s >= 4 ? "alta" : "baixa" };
-  return { tema: "Geral", subject: q.subject, series: EM, confianca: "baixa" };
-}
+/** Escolhe o tema pelo maior número de palavras-chave (título e enunciado pesam mais que as alternativas). Regra no núcleo Rust (classificacao.rs). */
+export const classificar = (q: { subject: string; title?: string | null; statement?: string | null; alternatives?: { text: string }[] | null }) => rs<Classif>("classificar", q);
 export const SERIES_FUND2 = FUND2;

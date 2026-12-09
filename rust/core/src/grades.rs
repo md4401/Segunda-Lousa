@@ -71,14 +71,14 @@ pub fn compute_average(cells: &[GradeCell], items: &[GradeItemMeta], rules: &Rul
         if item.recovery { recovery_cell = Some(v); continue; }
         considered.push(Considered { item_id: item.id.clone(), title: item.title.clone(), value: v, weight: item.weight });
     }
-    let total_weight: f64 = considered.iter().map(|c| c.weight).sum();
+    let total_weight: f64 = crate::js::sum(considered.iter().map(|c| c.weight));
     let pending = ignored.iter().filter(|i| i.why.starts_with("Lançamento")).count();
     let partial = pending > 0 || !ignored.is_empty() || expected_items.map_or(false, |e| (considered.len() as f64) < e);
 
     let mut raw = None;
     let mut formula = String::new();
     if total_weight > 0.0 {
-        let r = considered.iter().map(|c| c.value * c.weight).sum::<f64>() / total_weight;
+        let r = crate::js::sum(considered.iter().map(|c| c.value * c.weight)) / total_weight;
         raw = Some(r);
         let parts: Vec<String> = considered.iter().map(|c| format!("{} × {}", fmt(c.value), fmt(c.weight / total_weight))).collect();
         formula = format!("{} = {}", parts.join(" + "), fmt(r));
@@ -103,7 +103,7 @@ pub fn compute_average(cells: &[GradeCell], items: &[GradeItemMeta], rules: &Rul
 #[derive(Serialize)]
 pub struct WeightCheck { pub ok: bool, pub message: String }
 pub fn validate_weights(weights: &[f64]) -> WeightCheck {
-    let total: f64 = weights.iter().sum();
+    let total: f64 = crate::js::sum(weights.iter().copied());
     if weights.is_empty() { return WeightCheck { ok: false, message: "Nenhuma atividade cadastrada no período.".into() }; }
     if weights.iter().any(|w| !(*w > 0.0)) { return WeightCheck { ok: false, message: "Há atividade com peso inválido.".into() }; }
     let msg = if total == 100.0 || (total - 1.0).abs() < 1e-9 { String::new() } else { format!("Soma dos pesos: {}.", crate::js::num_str(total)) };

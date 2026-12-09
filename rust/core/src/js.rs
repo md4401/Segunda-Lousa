@@ -1,7 +1,10 @@
 //! Helpers que reproduzem semânticas do JavaScript usadas pelas regras.
 
 /// `Math.round`: meio vai para +∞.
-pub fn round(x: f64) -> f64 { (x + 0.5).floor() }
+pub fn round(x: f64) -> f64 {
+    let r = (x + 0.5).floor();
+    if r == 0.0 && x.is_sign_negative() { -0.0 } else { r }
+}
 
 /// `Number(str)` para números simples; NaN quando inválido. Vazio vira 0, como no JS.
 pub fn number(s: &str) -> f64 {
@@ -64,4 +67,35 @@ pub fn utc_parts(ms: i64) -> (i64, i64, i64, i64) {
     let days = ms.div_euclid(86_400_000);
     let (y, m, d) = civil_from_days(days);
     (y, m - 1, d, (days + 4).rem_euclid(7))
+}
+
+/// Primeiros `k` caracteres em unidades UTF-16 (como `String.slice(0, k)`).
+pub fn take16(s: &str, k: usize) -> String {
+    let v: Vec<u16> = s.encode_utf16().take(k).collect();
+    String::from_utf16_lossy(&v)
+}
+/// `String.indexOf` em unidades UTF-16.
+pub fn index_of16(hay: &str, needle: &str) -> Option<usize> {
+    hay.find(needle).map(|b| hay[..b].encode_utf16().count())
+}
+/// `s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()`
+pub fn strip_accents_lower(s: &str) -> String {
+    use unicode_normalization::UnicodeNormalization;
+    s.nfd().filter(|c| !('\u{0300}'..='\u{036F}').contains(c)).collect::<String>().to_lowercase()
+}
+/// ISO-8601 de `Date.toISOString()` para um instante em ms.
+pub fn iso_string(ms: i64) -> String {
+    let days = ms.div_euclid(86_400_000);
+    let rem = ms.rem_euclid(86_400_000);
+    let (y, m, d) = civil_from_days(days);
+    format!("{y:04}-{m:02}-{d:02}T{:02}:{:02}:{:02}.{:03}Z", rem / 3_600_000, rem / 60_000 % 60, rem / 1000 % 60, rem % 1000)
+}
+
+/// Soma que começa em +0 (o `sum()` do Rust começa em -0 e vazio vira `-0`, diferente do `reduce(.., 0)` do JS).
+pub fn sum(it: impl IntoIterator<Item = f64>) -> f64 { it.into_iter().fold(0.0, |a, b| a + b) }
+
+/// `s.normalize("NFD").replace(/[̀-ͯ]/g, "")` (sem mudar a caixa).
+pub fn strip_marks(s: &str) -> String {
+    use unicode_normalization::UnicodeNormalization;
+    s.nfd().filter(|c| !('\u{0300}'..='\u{036F}').contains(c)).collect()
 }

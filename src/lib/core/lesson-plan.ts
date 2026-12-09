@@ -1,15 +1,11 @@
 import { extractTopics, normalize } from "./taxonomy-shim";
 import type { LessonPlanContent } from "@/db/schema";
+import { rs } from "../rust";
 
 export type PlanInput = { theme: string; grade: string; subject: string; durationMin: number; school: string; className: string; teacher: string; date: string };
 
 /** Distribui o tempo da aula em momentos didáticos (proporções fixas, soma exata). */
-export function splitMinutes(total: number) {
-  const parts = [0.1, 0.2, 0.4, 0.2, 0.1];
-  const m = parts.map((p) => Math.max(2, Math.round(total * p)));
-  m[2] += total - m.reduce((a, b) => a + b, 0);
-  return m;
-}
+export const splitMinutes = (total: number) => rs<number[]>("splitMinutes", total); // núcleo Rust (servicos.rs)
 
 /** Plano de aula por modelo (sem IA). Estrutura escolar padrão; o texto é sempre rascunho para o professor revisar. */
 export function templatePlan(i: PlanInput): LessonPlanContent {
