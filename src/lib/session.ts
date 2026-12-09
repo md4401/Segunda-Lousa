@@ -54,14 +54,21 @@ export const getSession = cache(async (): Promise<{ sessionId: string; user: typ
 
 /** Contexto completo: usuário + escola ativa. Sempre revalida o vínculo (acesso revogado cai na hora). */
 export const getCtx = cache(async (): Promise<Ctx | null> => {
-  const s = await getSession();
-  if (!s) return null;
-  const list = await db
-    .select({ id: orgs.id, name: orgs.name, kind: orgs.kind, role: memberships.role, settings: orgs.settings, city: orgs.city, uf: orgs.uf })
-    .from(memberships)
-    .innerJoin(orgs, eq(orgs.id, memberships.orgId))
-    .where(and(eq(memberships.userId, s.user.id), eq(memberships.status, "active")));
-  if (!list.length) return null;
+  const c = await cookies();
+  const t = c.get(COOKIE)?.value;
+  if (!t) return null;
+  const id = sha256(t);
+  // Sessão e escolas do usuário numa só ida ao banco (a lista de escolas se liga à sessão por join, sem esperar o usuário).
+  const [s, list] = await Promise.all([
+    getSession(),
+    db
+      .select({ id: orgs.id, name: orgs.name, kind: orgs.kind, role: memberships.role, settings: orgs.settings, city: orgs.city, uf: orgs.uf })
+      .from(sessions)
+      .innerJoin(memberships, and(eq(memberships.userId, sessions.userId), eq(memberships.status, "active")))
+      .innerJoin(orgs, eq(orgs.id, memberships.orgId))
+      .where(and(eq(sessions.id, id), gt(sessions.expiresAt, new Date()))),
+  ]);
+  if (!s || !list.length) return null;
   const active = list.find((o) => o.id === s.activeOrgId) ?? list.find((o) => o.kind === "personal") ?? list[0];
   return {
     sessionId: s.sessionId,

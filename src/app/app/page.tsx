@@ -36,34 +36,37 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
   const cls = await visibleClasses(ctx);
   if (!ctx.user.onboardingDoneAt && cls.length === 0 && ctx.org.role === "teacher") redirect("/cadastro");
   await ensureReminders({ orgId: ctx.org.id, userId: ctx.user.id, classIds: cls.map((c) => c.id), href: "/app/agenda" });
-  const drafts = await db.select({ id: assessments.id, title: assessments.title, updatedAt: assessments.updatedAt, className: classesT.name }).from(assessments).leftJoin(classesT, eq(classesT.id, assessments.classId)).where(and(eq(assessments.orgId, ctx.org.id), eq(assessments.ownerId, ctx.user.id), eq(assessments.status, "draft"))).orderBy(desc(assessments.updatedAt)).limit(3);
-  const notes = await db.select().from(notifications).where(and(eq(notifications.userId, ctx.user.id), isNull(notifications.readAt))).orderBy(desc(notifications.createdAt)).limit(5);
-  const reviews = ctx.org.role === "coordinator" || ctx.org.role === "admin" ? await db.select().from(documents).where(and(eq(documents.orgId, ctx.org.id), eq(documents.status, "in_review"))).limit(5) : [];
-  const info = await planInfo(ctx.org.id);
-  const lessonNow = ctx.org.role === "admin" ? null : await loadLessonNow(ctx);
-  const [dc] = await db.select({ n: count() }).from(assessments).where(and(eq(assessments.orgId, ctx.org.id), eq(assessments.ownerId, ctx.user.id), eq(assessments.status, "draft")));
-  const summ = await classSummaries(cls.map((c) => c.id));
-  const ind = await loadIndicadores({ orgId: ctx.org.id, userId: ctx.user.id, classIds: cls.map((c) => c.id) });
-  const totalStudents = [...summ.byClass.values()].reduce((a, v) => a + v.students, 0);
-  const submissions = await db.select({ s: gradeSubmissions, student: studentsT.name, cls: classesT.name }).from(gradeSubmissions)
-    .innerJoin(studentsT, eq(studentsT.id, gradeSubmissions.studentId)).innerJoin(classesT, eq(classesT.id, gradeSubmissions.classId))
-    .where(and(eq(gradeSubmissions.orgId, ctx.org.id), ctx.org.role === "coordinator" ? undefined : eq(gradeSubmissions.submittedBy, ctx.user.id))).orderBy(desc(gradeSubmissions.submittedAt)).limit(6);
-  const [totalExams] = await db.select({ n: count() }).from(assessments).where(and(eq(assessments.orgId, ctx.org.id), eq(assessments.ownerId, ctx.user.id)));
-  const [gradedItems] = cls.length ? await db.select({ n: count() }).from(gradeItems).where(inArray(gradeItems.classId, cls.map((c) => c.id))) : [{ n: 0 }];
-  const todayIso = todayISO();
-  const upcoming = (await loadAgenda({ orgId: ctx.org.id, userId: ctx.user.id, classIds: cls.map((c) => c.id), from: fromSP(todayIso), to: fromSP(addDaysISO(todayIso, 14), "23:59") })).slice(0, 3);
-  const recentExams = await db.select({ id: assessments.id, title: assessments.title, status: assessments.status, className: classesT.name, updatedAt: assessments.updatedAt }).from(assessments).leftJoin(classesT, eq(classesT.id, assessments.classId)).where(and(eq(assessments.orgId, ctx.org.id), eq(assessments.ownerId, ctx.user.id))).orderBy(desc(assessments.updatedAt)).limit(3);
-  const recentItems = cls.length ? await db.select({ id: gradeItems.id, title: gradeItems.title, classId: gradeItems.classId, className: classesT.name, period: gradeItems.period, max: gradeItems.maxPoints }).from(gradeItems).innerJoin(classesT, eq(classesT.id, gradeItems.classId)).where(inArray(gradeItems.classId, cls.map((c) => c.id))).orderBy(desc(gradeItems.createdAt)).limit(3) : [];
-  const itemGrades = recentItems.length ? await db.select({ itemId: grades.gradeItemId, v: grades.value, st: grades.state }).from(grades).where(inArray(grades.gradeItemId, recentItems.map((i) => i.id))) : [];
-  const itemAvg = (id: string, max: string) => { const v = itemGrades.filter((g) => g.itemId === id && (g.st === "value" || g.st === "zero") && g.v != null).map((g) => Number(g.v)); return v.length ? Math.round((v.reduce((a, b) => a + b, 0) / v.length / (Number(max) || 10)) * 100) / 10 : null; };
   const classIds = cls.map((c) => c.id);
+  const todayIso = todayISO();
   const agora = new Date();
   const mesInicio = new Date(Date.UTC(agora.getUTCFullYear(), agora.getUTCMonth(), 1, 3));
-  const [criadasMes] = await db.select({ n: count() }).from(assessments).where(and(eq(assessments.orgId, ctx.org.id), eq(assessments.ownerId, ctx.user.id), gte(assessments.createdAt, mesInicio)));
-  const datasProvas = (await db.select({ d: assessments.createdAt }).from(assessments).where(and(eq(assessments.orgId, ctx.org.id), eq(assessments.ownerId, ctx.user.id)))).map((r) => r.d);
+  // Consultas independentes em paralelo (cada uma é uma ida e volta ao banco: em sequência, somavam segundos).
+  const [drafts, notes, reviews, info, lessonNow, [dc], summ, ind, submissions, [totalExams], [gradedItems], upcoming, recentExams, recentItems, [criadasMes], datasProvas, datasAlunos, allItems] = await Promise.all([
+    (async () => await db.select({ id: assessments.id, title: assessments.title, updatedAt: assessments.updatedAt, className: classesT.name }).from(assessments).leftJoin(classesT, eq(classesT.id, assessments.classId)).where(and(eq(assessments.orgId, ctx.org.id), eq(assessments.ownerId, ctx.user.id), eq(assessments.status, "draft"))).orderBy(desc(assessments.updatedAt)).limit(3))(),
+    (async () => await db.select().from(notifications).where(and(eq(notifications.userId, ctx.user.id), isNull(notifications.readAt))).orderBy(desc(notifications.createdAt)).limit(5))(),
+    (async () => ctx.org.role === "coordinator" || ctx.org.role === "admin" ? await db.select().from(documents).where(and(eq(documents.orgId, ctx.org.id), eq(documents.status, "in_review"))).limit(5) : [])(),
+    (async () => await planInfo(ctx.org.id))(),
+    (async () => ctx.org.role === "admin" ? null : await loadLessonNow(ctx))(),
+    (async () => await db.select({ n: count() }).from(assessments).where(and(eq(assessments.orgId, ctx.org.id), eq(assessments.ownerId, ctx.user.id), eq(assessments.status, "draft"))))(),
+    (async () => await classSummaries(cls.map((c) => c.id)))(),
+    (async () => await loadIndicadores({ orgId: ctx.org.id, userId: ctx.user.id, classIds: cls.map((c) => c.id) }))(),
+    (async () => await db.select({ s: gradeSubmissions, student: studentsT.name, cls: classesT.name }).from(gradeSubmissions)
+    .innerJoin(studentsT, eq(studentsT.id, gradeSubmissions.studentId)).innerJoin(classesT, eq(classesT.id, gradeSubmissions.classId))
+    .where(and(eq(gradeSubmissions.orgId, ctx.org.id), ctx.org.role === "coordinator" ? undefined : eq(gradeSubmissions.submittedBy, ctx.user.id))).orderBy(desc(gradeSubmissions.submittedAt)).limit(6))(),
+    (async () => await db.select({ n: count() }).from(assessments).where(and(eq(assessments.orgId, ctx.org.id), eq(assessments.ownerId, ctx.user.id))))(),
+    (async () => cls.length ? await db.select({ n: count() }).from(gradeItems).where(inArray(gradeItems.classId, cls.map((c) => c.id))) : [{ n: 0 }])(),
+    (async () => (await loadAgenda({ orgId: ctx.org.id, userId: ctx.user.id, classIds: cls.map((c) => c.id), from: fromSP(todayIso), to: fromSP(addDaysISO(todayIso, 14), "23:59") })).slice(0, 3))(),
+    (async () => await db.select({ id: assessments.id, title: assessments.title, status: assessments.status, className: classesT.name, updatedAt: assessments.updatedAt }).from(assessments).leftJoin(classesT, eq(classesT.id, assessments.classId)).where(and(eq(assessments.orgId, ctx.org.id), eq(assessments.ownerId, ctx.user.id))).orderBy(desc(assessments.updatedAt)).limit(3))(),
+    (async () => cls.length ? await db.select({ id: gradeItems.id, title: gradeItems.title, classId: gradeItems.classId, className: classesT.name, period: gradeItems.period, max: gradeItems.maxPoints }).from(gradeItems).innerJoin(classesT, eq(classesT.id, gradeItems.classId)).where(inArray(gradeItems.classId, cls.map((c) => c.id))).orderBy(desc(gradeItems.createdAt)).limit(3) : [])(),
+    (async () => await db.select({ n: count() }).from(assessments).where(and(eq(assessments.orgId, ctx.org.id), eq(assessments.ownerId, ctx.user.id), gte(assessments.createdAt, mesInicio))))(),
+    (async () => (await db.select({ d: assessments.createdAt }).from(assessments).where(and(eq(assessments.orgId, ctx.org.id), eq(assessments.ownerId, ctx.user.id)))).map((r) => r.d))(),
+    (async () => classIds.length ? (await db.select({ d: studentsT.createdAt }).from(studentsT).innerJoin(enrollments, eq(enrollments.studentId, studentsT.id)).where(and(inArray(enrollments.classId, classIds), eq(enrollments.status, "active")))).map((r) => r.d) : [])(),
+    (async () => classIds.length ? await db.select({ id: gradeItems.id, title: gradeItems.title, classId: gradeItems.classId, period: gradeItems.period, max: gradeItems.maxPoints, createdAt: gradeItems.createdAt }).from(gradeItems).where(inArray(gradeItems.classId, classIds)).orderBy(gradeItems.createdAt) : [])(),
+  ]);
+  const totalStudents = [...summ.byClass.values()].reduce((a, v) => a + v.students, 0);
+  const itemGrades = recentItems.length ? await db.select({ itemId: grades.gradeItemId, v: grades.value, st: grades.state }).from(grades).where(inArray(grades.gradeItemId, recentItems.map((i) => i.id))) : [];
+  const itemAvg = (id: string, max: string) => { const v = itemGrades.filter((g) => g.itemId === id && (g.st === "value" || g.st === "zero") && g.v != null).map((g) => Number(g.v)); return v.length ? Math.round((v.reduce((a, b) => a + b, 0) / v.length / (Number(max) || 10)) * 100) / 10 : null; };
   const datasTurmas = cls.map((c) => c.createdAt);
-  const datasAlunos = classIds.length ? (await db.select({ d: studentsT.createdAt }).from(studentsT).innerJoin(enrollments, eq(enrollments.studentId, studentsT.id)).where(and(inArray(enrollments.classId, classIds), eq(enrollments.status, "active")))).map((r) => r.d) : [];
-  const allItems = classIds.length ? await db.select({ id: gradeItems.id, title: gradeItems.title, classId: gradeItems.classId, period: gradeItems.period, max: gradeItems.maxPoints, createdAt: gradeItems.createdAt }).from(gradeItems).where(inArray(gradeItems.classId, classIds)).orderBy(gradeItems.createdAt) : [];
   const rules = rulesFrom(ctx.org.settings);
   const periodos = [...new Set([...rules.periods, ...allItems.map((i) => i.period)])];
   const periodo = sp.periodo && periodos.includes(sp.periodo) ? sp.periodo : (allItems.length ? allItems[allItems.length - 1].period : periodos[0]);

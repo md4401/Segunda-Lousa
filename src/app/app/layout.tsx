@@ -22,9 +22,11 @@ type Item = { href: string; label: string; icon: IconName };
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const ctx = await requireCtx();
   if (env.requireVerification() && !ctx.user.emailVerifiedAt) redirect(`/verifique-seu-email?email=${encodeURIComponent(ctx.user.email)}`);
-  const [n] = await db.select({ c: count() }).from(notifications).where(and(eq(notifications.userId, ctx.user.id), isNull(notifications.readAt)));
+  const [[n], msgs] = await Promise.all([
+    db.select({ c: count() }).from(notifications).where(and(eq(notifications.userId, ctx.user.id), isNull(notifications.readAt))),
+    unreadMessages(ctx.user.id),
+  ]);
   const unread = Number(n?.c ?? 0);
-  const msgs = await unreadMessages(ctx.user.id);
   const role = ctx.org.role;
   const teacherLike = role !== "admin";
   const groups: { label?: string; items: Item[] }[] = [
