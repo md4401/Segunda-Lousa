@@ -19,7 +19,7 @@ export const DIFICULDADE_POR_SERIE: Record<string, number> = { "6": 1, "7": 2, "
 const esc = (t: string) => t.replace(/[\\%_]/g, "\\$&");
 
 /** Pesquisa no banco por temas e escolhe as melhores questões liberadas, alternando entre os temas. */
-export async function selecionarPorTemas(i: { orgId: string; temas: string[]; subject: string; grade: string; count: number; insts: string[]; dificuldade?: number; usedIds: string[] }) {
+export async function selecionarPorTemas(i: { orgId: string; temas: string[]; subject: string; grade: string; count: number; insts: string[]; dificuldade?: number; usedIds: string[]; instrucoes?: string }) {
   const { temas } = i;
   const alvo = i.dificuldade || DIFICULDADE_POR_SERIE[i.grade] || 3;
   const p = { data: { subject: i.subject, grade: i.grade, count: i.count } };
@@ -28,7 +28,7 @@ export async function selecionarPorTemas(i: { orgId: string; temas: string[]; su
   // 1) termos de busca: temas + conhecimento de autores/assuntos + expansão pela IA (se houver)
   const parsed = temas.map((t) => parseQuery(t));
   let extra: string[] = [];
-  if (aiAvailable()) { try { extra = (await aiExpandThemes({ themes: temas, subject: subjectLabel(p.data.subject), grade: gradeLabel(p.data.grade) })).map(norm).filter((t) => t.length > 2); } catch { /* segue sem IA */ } }
+  if (aiAvailable()) { try { extra = (await aiExpandThemes({ themes: i.instrucoes ? [...temas, i.instrucoes.slice(0, 300)] : temas, subject: subjectLabel(p.data.subject), grade: gradeLabel(p.data.grade) })).map(norm).filter((t) => t.length > 2); } catch { /* segue sem IA */ } }
   const termos = [...new Set([...parsed.flatMap((x) => [...x.entities.flatMap((e) => [...e.namesN, ...e.relatedN]), ...x.tokens.flatMap(variantes)]), ...extra])].filter((t) => t.length > 1).slice(0, 80);
   if (!termos.length) return { picked: [] as never[], candidatos: [] as never[], temas, termos: 0 };
 
@@ -65,6 +65,20 @@ export async function selecionarPorTemas(i: { orgId: string; temas: string[]; su
     if (!queues.some((qu) => qu.some((x) => !taken.has(x.q.id)))) break;
   }
   for (const s of scored) { if (picked.length >= p.data.count) break; if (!taken.has(s.q.id)) { taken.add(s.q.id); picked.push(s); } }
+  // diversidade: se há folga, troca repetições da mesma prova (banca + ano) por candidatas de outra prova com pontuação próxima
+  const prova = (q: { institution: string; exam: string; year: number }) => `${q.institution}|${q.exam}|${q.year}`;
+  const porProva = new Map<string, number>();
+  for (const s of picked) porProva.set(prova(s.q), (porProva.get(prova(s.q)) ?? 0) + 1);
+  const limite = Math.max(2, Math.ceil(p.data.count / 3));
+  for (let k = picked.length - 1; k >= 0; k--) {
+    const cur = picked[k]; if ((porProva.get(prova(cur.q)) ?? 0) <= limite) continue;
+    const alt = scored.find((x) => !taken.has(x.q.id) && x.base >= cur.base - 2 && (porProva.get(prova(x.q)) ?? 0) < limite && !(x.q.stimulusId && stims.has(x.q.stimulusId)));
+    if (!alt) continue;
+    taken.delete(cur.q.id); taken.add(alt.q.id); porProva.set(prova(cur.q), (porProva.get(prova(cur.q)) ?? 1) - 1); porProva.set(prova(alt.q), (porProva.get(prova(alt.q)) ?? 0) + 1); picked[k] = alt;
+  }
+  // ordem da prova: do mais simples ao mais difícil (mantém questões do mesmo texto-base juntas)
+  const ordem = new Map(picked.map((s, n) => [s.q.id, n]));
+  picked.sort((a, b) => (a.q.stimulusId && a.q.stimulusId === b.q.stimulusId) ? (ordem.get(a.q.id)! - ordem.get(b.q.id)!) : (a.q.difficulty - b.q.difficulty) || (ordem.get(a.q.id)! - ordem.get(b.q.id)!));
 
   return { picked, candidatos: scored.slice(0, 30), temas, termos: termos.length };
 }
@@ -97,7 +111,7 @@ export async function gerarQuestoesIA(ctx: Ctx, i: { temas: string[]; subject: s
 export type ModoIA = "banco" | "completar" | "novas";
 
 /** Cria o rascunho da prova a partir dos temas (formulário "Montar prova" e assistente). A IA, quando disponível, escolhe as melhores questões do banco e, se o professor habilitar, cria questões novas. */
-export async function criarProvaPorTemas(ctx: Ctx, i: { title?: string; classId?: string | null; grade: string; subject: string; temas: string[]; count: number; insts?: string[]; dificuldade?: number; ia?: ModoIA }): Promise<{ ok: true; id: string; found: number; wanted: number; geradas: number; escolhidaPorIA: boolean; aviso?: string } | { ok: false; error: string }> {
+export async function criarProvaPorTemas(ctx: Ctx, i: { title?: string; classId?: string | null; grade: string; subject: string; temas: string[]; count: number; insts?: string[]; dificuldade?: number; ia?: ModoIA; instrucoes?: string }): Promise<{ ok: true; id: string; found: number; wanted: number; geradas: number; escolhidaPorIA: boolean; aviso?: string } | { ok: false; error: string }> {
   const classId = i.classId || null;
   if (classId) await loadClass(ctx, classId);
   const temas = i.temas.map((t) => t.trim()).filter(Boolean).slice(0, 8);
@@ -106,14 +120,14 @@ export async function criarProvaPorTemas(ctx: Ctx, i: { title?: string; classId?
   if (modo !== "banco" && !aiAvailable()) return { ok: false, error: "Criar questões com IA precisa da GizIA ativada nesta instalação (chave de IA)." };
   if (modo !== "banco" && !ctx.user.prefs?.gizCriaQuestoes) return { ok: false, error: "A criação de questões pela GizIA está desligada. Ative em Minha conta › Perfil e preferências (“Permitir que a GizIA crie questões novas”) e tente de novo." };
   const r = modo === "novas" ? { picked: [] as Awaited<ReturnType<typeof selecionarPorTemas>>["picked"], candidatos: [] as Awaited<ReturnType<typeof selecionarPorTemas>>["candidatos"], termos: temas.length }
-    : await selecionarPorTemas({ orgId: ctx.org.id, temas, subject: i.subject, grade: i.grade, count: i.count, insts, dificuldade: i.dificuldade, usedIds: await usedQuestionIdsForClass(classId) });
+    : await selecionarPorTemas({ orgId: ctx.org.id, temas, subject: i.subject, grade: i.grade, count: i.count, insts, dificuldade: i.dificuldade, usedIds: await usedQuestionIdsForClass(classId), instrucoes: i.instrucoes?.trim() || undefined });
   if (!r.termos) return { ok: false, error: "Não entendi os temas. Tente palavras como “porcentagem” ou “Machado de Assis”." };
   let picked = r.picked; let aviso: string | undefined; let escolhidaPorIA = false;
 
   // A IA escolhe as melhores entre as candidatas já filtradas (tema, série e relevância)
   if (modo !== "novas" && aiAvailable() && r.candidatos.length > Math.min(i.count, picked.length)) {
     try {
-      const ids = await aiEscolherQuestoes({ temas, disciplina: subjectLabel(i.subject === "todas" ? "interdisciplinar" : i.subject), serie: gradeLabel(i.grade), n: i.count, candidatas: r.candidatos.map((c) => ({ id: c.q.id, tema: c.q.tema, series: c.q.series, banca: c.q.institution, ano: c.q.year, trecho: (c.q.statement ?? "").replace(/\s+/g, " ").slice(0, 170) })) });
+      const ids = await aiEscolherQuestoes({ temas, disciplina: subjectLabel(i.subject === "todas" ? "interdisciplinar" : i.subject), serie: gradeLabel(i.grade), n: i.count, contexto: i.instrucoes?.trim().slice(0, 600) || undefined, candidatas: r.candidatos.map((c) => ({ id: c.q.id, tema: c.q.tema, series: c.q.series, banca: c.q.institution, ano: c.q.year, trecho: (c.q.statement ?? "").replace(/\s+/g, " ").slice(0, 170) })) });
       const porId = new Map(r.candidatos.map((c) => [c.q.id.slice(0, 8), c]));
       const escolhidas = [...new Set(ids)].map((x) => porId.get(x)).filter((x): x is NonNullable<typeof x> => !!x).slice(0, i.count);
       if (escolhidas.length) {

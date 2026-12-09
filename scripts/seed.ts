@@ -6,6 +6,7 @@ import { drizzle } from "drizzle-orm/neon-http";
 import { and, eq } from "drizzle-orm";
 import { questions } from "../src/db/schema";
 import { SEED, LIT_SEED, REFERENCE_ONLY } from "../src/db/seed-questions";
+import { SEED2 } from "../src/db/seed-questions-2";
 import { searchNormOf } from "../src/lib/core/search";
 import { classificar } from "../src/lib/core/classificacao";
 
@@ -16,7 +17,7 @@ else if (process.env.NEON_FETCH_VIA_HOST === "1") neonConfig.fetchEndpoint = `ht
 const db = drizzle(neon(url));
 
 let inserted = 0;
-for (const q of [...SEED, ...LIT_SEED]) {
+for (const q of [...SEED, ...LIT_SEED, ...SEED2]) {
   const [exists] = await db.select({ id: questions.id }).from(questions).where(and(eq(questions.title, q.t), eq(questions.institution, "Segunda Lousa"))).limit(1);
   if (exists) continue;
   const cl = classificar({ subject: q.subject ?? "matematica", title: q.t, statement: q.s, alternatives: q.alts.map((t: string) => ({ text: t })) });

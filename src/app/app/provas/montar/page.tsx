@@ -23,7 +23,10 @@ export default async function Montar({ searchParams }: { searchParams: Promise<{
       <Form action={montarProvaAction} className="card">
         <div className="field"><label htmlFor="themes">Temas da prova</label>
           <textarea id="themes" name="themes" className="input" style={{ minHeight: 90 }} placeholder="Ex.: Machado de Assis, Realismo, ironia" />
-          <span className="hint">Separe por vírgula. Pode ser um autor, uma obra, um assunto ou vários.</span></div>
+<span className="hint">Separe por vírgula. Pode ser um autor, uma obra, um assunto ou vários.</span></div>
+          <div className="field"><label htmlFor="instrucoes">Orientações para a GizIA <span className="muted font-normal">(opcional)</span></label>
+            <textarea id="instrucoes" name="instrucoes" className="input" style={{ minHeight: 70 }} maxLength={600} placeholder="Ex.: turma com dificuldade em interpretação; prefira questões contextualizadas e evite contas longas; foque no que vimos em setembro" />
+            <p className="muted text-xs mt-1">A GizIA usa isso para escolher as melhores questões do banco para a sua turma.</p></div>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="field"><label htmlFor="subject">Disciplina</label>
             <select id="subject" name="subject" className="input" defaultValue="lingua-portuguesa">
