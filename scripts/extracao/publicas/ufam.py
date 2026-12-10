@@ -1,7 +1,21 @@
 import re,subprocess,json,collections
 D='/tmp/w/ufam/pdf'
 def T(p,lay=False): return subprocess.run(['pdftotext']+(['-layout'] if lay else [])+[p,'-'],capture_output=True,text=True).stdout
+def _gut(page):
+    W=page.width; ws=page.extract_words(); best=None
+    for x in range(int(W*0.40),int(W*0.60)):
+        if not any(w['x0']<x<w['x1'] for w in ws):
+            if best is None or abs(x-W/2)<abs(best-W/2): best=x
+    return best if best else W/2
 def Tcol(p):
+    import pdfplumber
+    doc=pdfplumber.open(p); out=[]
+    for i,pg in enumerate(doc.pages,1):
+        g=_gut(pg); W=pg.width; H=pg.height
+        for x0,wd in ((0,g),(g,W-g)):
+            out.append(subprocess.run(['pdftotext','-f',str(i),'-l',str(i),'-x',str(int(x0)),'-y','0','-W',str(int(wd)+1),'-H',str(int(H)),p,'-'],capture_output=True,text=True).stdout)
+    return '\n'.join(out)
+def Tcol_old(p):
     o=subprocess.run(['pdfinfo',p],capture_output=True,text=True).stdout
     pages=int(re.search(r'Pages:\s+(\d+)',o).group(1)); w=float(re.search(r'Page size:\s+([\d.]+)',o).group(1)); h=float(re.search(r'Page size:\s+[\d.]+ x ([\d.]+)',o).group(1))
     out=[]
@@ -44,7 +58,7 @@ def parse(h,nm,ano,etapa,up,ug):
     return res,len(g),len(starts)
 if __name__=='__main__':
     import urllib.parse
-    sel=json.load(open('/tmp/w/ufam/sel.json')); out=open('/tmp/w/out/ufam.jsonl','w'); tot=0
+    sel=json.load(open('/tmp/w/ufam/sel.json')); out=open('/tmp/w/out/ufam_v2.jsonl','w'); tot=0
     for h,d in sel.items():
         m=re.search(r'PSC (\d{4}) (\d)ª',d['nm']); ano=int(m.group(1)); et=m.group(2)
         B='https://edoc.ufam.edu.br'
