@@ -17,6 +17,7 @@ import { evaluate } from "@/lib/core/selection";
 import { toHtml } from "@/lib/core/richtext";
 import { aiAvailable } from "@/lib/ai";
 import { QuestionEditor } from "@/components/question-editor";
+import { isSomatorio } from "@/lib/somatorio";
 
 export const metadata = { title: "Editor da prova" };
 
@@ -97,7 +98,7 @@ export default async function Editor({ params, searchParams }: { params: Promise
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <p className="text-xs font-bold text-ink-soft">QUESTÃO {String(idx + 1).padStart(2, "0")} · {q.institution === "Segunda Lousa" ? "Exemplo Segunda Lousa (autoral)" : `${q.institution} ${q.exam !== q.institution ? q.exam : ""} ${q.year}`} · {fmtNum(item.points)} pt{item.pinned && <span className="badge ml-2">fixada</span>}{item.manual && <span className="badge badge-gray ml-1">manual</span>}</p>
                 <div className="flex flex-wrap items-center gap-2 text-sm">
-                  {!editing && <Link className="btn btn-sm" href={`/app/provas/${id}?editar=${item.id}#q-${item.id}`} data-testid="editar-questao">Editar</Link>}
+                  {!editing && !isSomatorio(q.alternatives) && <Link className="btn btn-sm" href={`/app/provas/${id}?editar=${item.id}#q-${item.id}`} data-testid="editar-questao">Editar</Link>}
                   <Link className="link-btn" href={`/app/provas/${id}?trocar=${item.id}#alt-${item.id}`}>Trocar</Link>
                   <form action={pinAction.bind(null, id, item.id, !item.pinned)}><button className="link-btn" type="submit">{item.pinned ? "Desafixar" : "Fixar"}</button></form>
                   <form action={moveAction.bind(null, id, item.id, "up")}><button className="link-btn" type="submit" disabled={idx === 0} aria-label={`Mover questão ${idx + 1} para cima`}>↑</button></form>

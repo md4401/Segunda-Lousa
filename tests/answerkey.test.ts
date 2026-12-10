@@ -42,3 +42,14 @@ describe("gabarito externo e correção", () => {
     expect(normalizeResponse("2,5", "*").value).toBe("2.5");
   });
 });
+
+describe("gabarito por somatório (UFSC, UEM, UEPG)", () => {
+  it("normaliza a soma lançada e corrige por igualdade", () => {
+    expect(normalizeResponse("5", "21")).toEqual({ value: "05" });
+    expect(normalizeResponse(" 21 ", "21")).toEqual({ value: "21" });
+    expect(normalizeResponse("", "21")).toEqual({ value: "-" });
+    expect(normalizeResponse("abc", "21")).toHaveProperty("error");
+    expect(scoreResponse({ key: "21", points: 2, value: "21", status: "answered" })).toEqual({ points: 2, status: "answered" });
+    expect(scoreResponse({ key: "21", points: 2, value: "20", status: "answered" })).toEqual({ points: 0, status: "answered" });
+  });
+});
