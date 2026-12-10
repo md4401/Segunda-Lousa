@@ -5,7 +5,7 @@ import { figurasPorQuestao } from "@/lib/figuras";
 import { Figuras } from "@/components/figuras";
 import { requireCtx } from "@/lib/session";
 import { loadAssessment } from "@/lib/access";
-import { getItems, examSubject, buildMap, conflictsFor, swapAlternatives, loadPool, toCandidate } from "@/lib/assessments";
+import { getItems, effective, examSubject, buildMap, conflictsFor, swapAlternatives, loadPool, toCandidate } from "@/lib/assessments";
 import { db } from "@/db";
 import { assessmentHistory, classes } from "@/db/schema";
 import { Form, Field, SubmitButton, ConfirmButton } from "@/components/form";
@@ -13,10 +13,12 @@ import { pinAction, moveAction, removeItemAction, replaceItemAction, addManualFo
 import { topicName } from "@/lib/taxonomy";
 import { fmtNum, fmtDateTime } from "@/lib/format";
 import { evaluate } from "@/lib/core/selection";
+import { toHtml } from "@/lib/core/richtext";
+import { QuestionEditor } from "@/components/question-editor";
 
 export const metadata = { title: "Editor da prova" };
 
-export default async function Editor({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ achou?: string; pedido?: string; faltam?: string; trocar?: string; erro?: string }> }) {
+export default async function Editor({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ achou?: string; pedido?: string; faltam?: string; trocar?: string; editar?: string; erro?: string }> }) {
   const { id } = await params;
   const sp = await searchParams;
   const ctx = await requireCtx();
@@ -47,7 +49,7 @@ export default async function Editor({ params, searchParams }: { params: Promise
   const checks: [string, boolean][] = [
     ["Tem questões", items.length > 0],
     ["Pontos somam o total da prova", items.length > 0 && Math.abs(map.points - Number(a.totalPoints)) <= 0.009],
-    ["Todas as questões têm gabarito", items.length > 0 && items.every(({ q }) => !!q.answer)],
+    ["Todas as questões têm gabarito", items.length > 0 && items.every(({ item, q }) => !!effective(item, q).answer)],
     ["Cabe no tempo planejado", items.length > 0 && map.minutes <= a.durationMin],
     ["Turma definida", !!a.classId],
   ];
@@ -59,8 +61,7 @@ export default async function Editor({ params, searchParams }: { params: Promise
     <div>
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="truncate">{a.title}</h1>
-          <p className="hint mt-1">{cls ? `${cls.name} · ` : ""}{items.length} questão(ões) · {fmtNum(map.points)} pts · {map.minutes} min <span role="status" className="ok" title={`Revisão ${a.revision}`}>· ✓ Salvo</span></p>
+          <p className="hint">{cls ? `${cls.name} · ` : ""}{items.length} questão(ões) · {fmtNum(map.points)} pts · {map.minutes} min <span role="status" className="ok" title={`Revisão ${a.revision}`}>· ✓ Salvo</span></p>
         </div>
         <div className="flex items-center gap-2">
           <details className="relative">
@@ -89,11 +90,12 @@ export default async function Editor({ params, searchParams }: { params: Promise
 
       <EditorTabs count={items.length} main={<>
           {items.length === 0 && <div className="card"><p>A prova ainda não tem questões. Refaça a busca ou adicione manualmente.</p></div>}
-          {items.map(({ item, q }, idx) => (
+          {items.map(({ item, q }, idx) => { const eff = effective(item, q); const ov = item.override; const editing = sp.editar === item.id; return (
             <article key={item.id} className="card !p-5" aria-label={`Questão ${idx + 1}`}>
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <p className="text-xs font-bold text-ink-soft">QUESTÃO {String(idx + 1).padStart(2, "0")} · {q.institution === "Segunda Lousa" ? "Exemplo Segunda Lousa (autoral)" : `${q.institution} ${q.exam !== q.institution ? q.exam : ""} ${q.year}`} · {fmtNum(item.points)} pt{item.pinned && <span className="badge ml-2">fixada</span>}{item.manual && <span className="badge badge-gray ml-1">manual</span>}</p>
                 <div className="flex flex-wrap items-center gap-2 text-sm">
+                  {!editing && <Link className="btn btn-sm" href={`/app/provas/${id}?editar=${item.id}#q-${item.id}`} data-testid="editar-questao">Editar</Link>}
                   <Link className="link-btn" href={`/app/provas/${id}?trocar=${item.id}#alt-${item.id}`}>Trocar</Link>
                   <form action={pinAction.bind(null, id, item.id, !item.pinned)}><button className="link-btn" type="submit">{item.pinned ? "Desafixar" : "Fixar"}</button></form>
                   <form action={moveAction.bind(null, id, item.id, "up")}><button className="link-btn" type="submit" disabled={idx === 0} aria-label={`Mover questão ${idx + 1} para cima`}>↑</button></form>
@@ -101,19 +103,26 @@ export default async function Editor({ params, searchParams }: { params: Promise
                   <form action={removeItemAction.bind(null, id, item.id)}><ConfirmButton message="Remover esta questão da prova?">Remover</ConfirmButton></form>
                 </div>
               </div>
-              <p className="statement mt-2 whitespace-pre-line">{q.statement}</p>
+              {editing ? (
+                <div id={`q-${item.id}`} className="mt-3"><QuestionEditor key={item.id} assessmentId={id} itemId={item.id} number={idx + 1}
+                  statement={ov?.statement ?? (q.statement ?? "").replace(/\{/g, "{lb}")} alternatives={(ov?.alternatives ?? q.alternatives.map((a) => ({ key: a.key, text: a.text.replace(/\{/g, "{lb}") }))).map((a) => a.text)}
+                  answerIndex={Math.max(0, (ov?.alternatives ?? q.alternatives).findIndex((a) => a.key === eff.answer))} difficulty={eff.difficulty} points={Number(item.points)} justify={!!ov?.justify} resolution={ov?.resolution ?? ""} /></div>
+              ) : (<>
+              {ov?.statement ? <p className="statement mt-2" dangerouslySetInnerHTML={{ __html: toHtml(ov.statement) }} /> : <p className="statement mt-2 whitespace-pre-line">{q.statement}</p>}
               <Figuras ids={figMap.get(q.id)?.map((f) => f.id)} />
-              <ol className="mt-2 space-y-1">{q.alternatives.map((alt) => <li key={alt.key} className="statement text-base"><strong>{alt.key})</strong> {alt.text}</li>)}</ol>
+              <ol className="mt-2 space-y-1">{(ov?.alternatives ?? q.alternatives).map((alt) => <li key={alt.key} className={`statement text-base ${alt.key === eff.answer ? "font-semibold text-[#0f7a6b]" : ""}`}><strong>{alt.key})</strong> {ov?.alternatives ? <span dangerouslySetInnerHTML={{ __html: toHtml(alt.text) }} /> : alt.text}{alt.key === eff.answer ? <span className="sr-only"> (correta)</span> : null}</li>)}</ol>
+              {(ov?.resolution || ov?.justify) && <div className="mt-2 rounded-md bg-surface-2 p-2 text-sm">{ov?.justify && <p><strong>Exige justificativa</strong> (sai com linhas para o aluno escrever).</p>}{ov?.resolution && <><p className="font-semibold">Resolução (só professor)</p><p dangerouslySetInnerHTML={{ __html: toHtml(ov.resolution) }} /></>}</div>}
               <details className="mt-2 text-sm"><summary className="cursor-pointer font-semibold text-brand">Ver detalhes</summary>
                 <dl className="mt-2 grid gap-1 md:grid-cols-2">
                   <div className="md:col-span-2"><dt className="label">Por que entrou</dt><dd>{item.reason}</dd></div>
                   <div><dt className="label">Fonte</dt><dd>{q.exam} · {q.year}{q.booklet ? ` · caderno ${q.booklet}` : ""}{q.number ? ` · questão ${q.number}` : ""}{q.page ? ` · p. ${q.page}` : ""}</dd></div>
-                  <div><dt className="label">Gabarito (só professor)</dt><dd><strong>{q.answer}</strong> <span className="hint">({q.answerSource})</span></dd></div>
+                  <div><dt className="label">Gabarito (só professor)</dt><dd><strong>{eff.answer}</strong> <span className="hint">({ov?.answer ? "definido por você nesta prova" : q.answerSource})</span></dd></div>
                   <div><dt className="label">Avalia</dt><dd>{q.assessed.map(topicName).join(", ")}</dd></div>
                   <div><dt className="label">Pré-requisitos</dt><dd>{q.prerequisites.length ? q.prerequisites.map(topicName).join(", ") : "—"}</dd></div>
-                  <div><dt className="label">Tempo e dificuldade (estimados)</dt><dd>{Math.round(q.estSeconds / 60 * 10) / 10} min · nível {q.difficulty}/5</dd></div>
+                  <div><dt className="label">Tempo e dificuldade (estimados)</dt><dd>{Math.round(q.estSeconds / 60 * 10) / 10} min · nível {eff.difficulty}/5</dd></div>
                   <div><dt className="label">Referência original</dt><dd>{q.sourceUrl ? <a href={q.sourceUrl} target="_blank" rel="noreferrer">Abrir fonte</a> : "Banco autoral da Segunda Lousa"}</dd></div>
                 </dl></details>
+              </>)}
               {sp.trocar === item.id && (
                 <div id={`alt-${item.id}`} className="mt-3 rounded-lg border border-line bg-brand-tint p-3">
                   <p className="font-bold">Alternativas para trocar</p>
@@ -124,7 +133,7 @@ export default async function Editor({ params, searchParams }: { params: Promise
                   <Link className="link-btn" href={`/app/provas/${id}`}>Cancelar</Link>
                 </div>)}
             </article>
-          ))}
+          ); })}
 
           <details className="card" aria-labelledby="add-h">
             <summary id="add-h" className="cursor-pointer text-base font-bold">Adicionar questão manualmente</summary><div className="mt-3">

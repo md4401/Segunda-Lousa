@@ -10,7 +10,7 @@ import { Form, Field, SubmitButton } from "@/components/form";
 import { publishGradesAction, uploadSheetsAction, confirmSheetAction, rejectSheetAction, reprocessAnswerKeyAction } from "../../correcao-actions";
 import { assessmentVersions, questions } from "@/db/schema";
 import { inArray } from "drizzle-orm";
-import type { Snapshot } from "@/lib/assessments";
+import { gabaritoVigente, type Snapshot } from "@/lib/assessments";
 import { rulesFrom } from "@/lib/gradebook";
 import { digitalLinks } from "@/db/schema";
 import { generateLinksAction, revokeLinksAction } from "../../digital-actions";
@@ -37,8 +37,7 @@ export default async function Correcao({ params, searchParams }: { params: Promi
       if (!current.versionId) return [] as { position: number; from: string | null; to: string | null }[];
       const [ver] = await db.select().from(assessmentVersions).where(eq(assessmentVersions.id, current.versionId)).limit(1);
       const snap = (ver?.snapshot ?? { items: [] }) as Snapshot;
-      const cur = snap.items.length ? await db.select({ id: questions.id, answer: questions.answer }).from(questions).where(inArray(questions.id, snap.items.map((i) => i.questionId))) : [];
-      const am = new Map(cur.map((c) => [c.id, c.answer]));
+      const am = snap.items.length ? await gabaritoVigente(id, snap.items) : new Map<string, string | null>();
       return snap.items.filter((i) => am.get(i.questionId) && am.get(i.questionId) !== i.answer).map((i) => ({ position: i.position, from: i.answer, to: am.get(i.questionId) ?? null }));
     })(),
     current.kind === "external" ? [] : await db.select().from(digitalLinks).where(eq(digitalLinks.applicationId, current.id)),

@@ -203,6 +203,11 @@ export async function renderExam(snap: Snapshot, opts: ExamOpts): Promise<{ byte
       }
       if (altsMk.length > 1) d.need(d.richHeight(altsMk[0].mk, { size: 11, maxW: d.width - 14, lineGap: 2 }) + d.richHeight(altsMk[1].mk, { size: 11, maxW: d.width - 14, lineGap: 2 }));
       for (const a of altsMk) d.rich(a.mk, { size: 11, x: M.l + 14, maxW: d.width - 14, lineGap: 2 });
+      if (it.justify) {
+        d.need(60);
+        d.text("Justifique sua resposta:", { size: 10, x: M.l + 14, color: [0.25, 0.25, 0.25] });
+        for (let k = 0; k < 3; k++) d.text("_".repeat(78), { size: 10, x: M.l + 14, color: [0.55, 0.55, 0.55] });
+      }
       d.gap(10 * d.scale);
     }
     for (const b of blocksBefore(null)) { d.need(40); d.rich(b.text, { size: 10.5, family: "serif" }); d.gap(8 * d.scale); }
@@ -213,6 +218,7 @@ export async function renderExam(snap: Snapshot, opts: ExamOpts): Promise<{ byte
       const src = it.institution === "Segunda Lousa" ? "Banco autoral Segunda Lousa" : `${it.institution} ${it.exam} ${it.year}${it.booklet ? ` · caderno ${it.booklet}` : ""}${it.number ? ` · questão ${it.number}` : ""}${it.page ? ` · p. ${it.page}` : ""}`;
       d.text(`${i + 1}. Resposta: ${it.answer}   ·   ${Number(it.points).toLocaleString("pt-BR")} pt   ·   ${src}`, { font: d.f.sansBold, size: 10 });
       d.text(`Conteúdos: ${it.assessed.map(topicName).join(", ")}${it.prerequisites.length ? ` · Pré-requisitos: ${it.prerequisites.map(topicName).join(", ")}` : ""} · Dificuldade ${it.difficulty}/5 (estimada) · ${Math.round(it.estSeconds / 60 * 10) / 10} min (estimado)`, { size: 9, color: [0.25, 0.25, 0.25], x: M.l + 12, maxW: d.width - 12 });
+      if (it.resolution) d.text(`Resolução: ${plain(it.resolution)}`, { size: 9, x: M.l + 12, maxW: d.width - 12 });
       if (it.sourceUrl) d.text(`Fonte: ${it.sourceUrl}`, { size: 8, color: [0.3, 0.3, 0.3], x: M.l + 12, maxW: d.width - 12 });
       d.gap(5);
     });
