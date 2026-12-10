@@ -8,7 +8,7 @@ import { SUBJECTS, subjectLabel, GRADES, gradeLabel } from "@/lib/taxonomy";
 import { TOPICS, normalize, topicName } from "@/lib/taxonomy";
 import { STATUS_LABEL } from "@/lib/format";
 import { db } from "@/db";
-import { assessments, questions } from "@/db/schema";
+import { assessments, assessmentItems, questions } from "@/db/schema";
 import { and, eq, desc, or, ilike, sql, isNull, isNotNull } from "drizzle-orm";
 import { addManualBackAction } from "../provas/actions";
 import { checkIntegrity } from "@/lib/core/selection";
@@ -75,6 +75,7 @@ export async function BancoView({ sp, embedId }: { sp: BancoSp; embedId?: string
   const active = [sp.disciplina, sp.fonte, sp.ano, sp.dif, sp.topico, sp.serie, sp.tema].filter(Boolean).length;
   const drafts = await db.select().from(assessments).where(and(eq(assessments.ownerId, ctx.user.id), eq(assessments.orgId, ctx.org.id), eq(assessments.status, "draft"))).orderBy(desc(assessments.updatedAt)).limit(5);
   const target = embedId ?? (sp.add && drafts.find((d) => d.id === sp.add) ? sp.add : drafts[0]?.id);
+  const naProva = new Set(embedId ? (await db.select({ q: assessmentItems.questionId }).from(assessmentItems).where(eq(assessmentItems.assessmentId, embedId))).map((r) => r.q) : []);
   const base = embedId ? `/app/provas/${embedId}/banco` : "/app/banco";
   const Hl = ({ text }: { text: string }) => <>{highlight(text, rows.length ? [...new Set(list.flatMap((r) => r.m.terms))] : []).map((p, i) => p.hit ? <mark key={i} className="hl">{p.t}</mark> : <span key={i}>{p.t}</span>)}</>;
   return (
@@ -114,7 +115,7 @@ export async function BancoView({ sp, embedId }: { sp: BancoSp; embedId?: string
               {x.alternatives.length > 0 && <ol className="mt-1 text-sm">{x.alternatives.map((a) => <li key={a.key}><strong>{a.key})</strong> <Hl text={a.text} /></li>)}</ol>}
               <p className="hint mt-2">Avalia: {x.assessed.map(topicName).join(", ")}{x.prerequisites.length ? ` · Pré-requisitos: ${x.prerequisites.map(topicName).join(", ")}` : ""} · dificuldade {x.difficulty}/5 · Gabarito: {x.answer ? `${x.answer} (${x.answerSource})` : "não verificado"}.{x.sourceUrl && <> <a href={x.sourceUrl} target="_blank" rel="noreferrer">Ver fonte original</a>.</>}</p>
               <div className="mt-2 flex flex-wrap items-center gap-4">
-                {bad && !bad.ok ? <span className="text-sm text-ink-soft" title={bad.reason}>Não pode ser incluída: {bad.reason}</span> : target ? (
+                {naProva.has(x.id) ? <span className="badge" data-testid="ja-na-prova">✓ Já está na prova</span> : bad && !bad.ok ? <span className="text-sm text-ink-soft" title={bad.reason}>Não pode ser incluída: {bad.reason}</span> : target ? (
                   <form action={addManualBackAction.bind(null, target, x.id, embedId ? base : `/app/provas/${target}`)}><button className="btn btn-sm" type="submit">Adicionar à prova</button></form>) : null}
                 <FlagForm questionId={x.id} />
               </div>

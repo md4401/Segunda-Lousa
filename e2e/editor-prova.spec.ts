@@ -35,6 +35,7 @@ test("Editor da prova: editar texto como no Word, blocos, restaurar, salvar e sa
   await t.waitForURL(new RegExp(`/app/provas/${id}\\?`));
 
   // aba "Editar texto"
+  await t.getByText("Mais ▾").click();
   await t.getByRole("link", { name: "Editar texto" }).click();
   await t.waitForURL(/\/editar$/);
   await expect(t.getByRole("heading", { name: "Editar texto da prova" })).toBeVisible();
