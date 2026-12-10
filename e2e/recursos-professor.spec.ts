@@ -21,10 +21,13 @@ test("Quiz ao vivo: professor cria, aluno entra por código, responde e vê o re
   await page.getByLabel("Marcar opção 2 como certa").last().click();
   await page.locator(".qb-tempo select").last().selectOption("120");
   await page.getByRole("button", { name: "Salvar quiz" }).click();
-  await expect(page.getByRole("heading", { name: "Tabuada" })).toBeVisible();
-  await expect(page.getByTestId("pergunta")).toHaveCount(2);
+  await expect(page.getByLabel("Nome do quiz")).toHaveValue("Tabuada");
+  await expect(page.getByTestId("pergunta-item")).toHaveCount(2);
   await expect(page.getByLabel("Texto da opção 2 da pergunta 1")).toHaveValue("56");
   await page.getByTestId("iniciar-jogo").click();
+  await expect(page.getByRole("heading", { name: "Como vai ser a partida?" })).toBeVisible();
+  await page.getByTestId("modo-classico").click();
+  await page.getByTestId("abrir-sala").click();
   const code = (await page.getByTestId("codigo-jogo").textContent())!.trim();
   expect(code).toMatch(/^[A-Z0-9]{6}$/);
 
