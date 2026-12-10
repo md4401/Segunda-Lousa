@@ -18,7 +18,8 @@ test("Cabeçalho e abas do editor único; Banco adiciona sem sair da aba", async
   await signup(t);
   const id = await novaProva(t);
   await t.goto(`/app/provas/${id}`);
-  for (const n of ["Adaptar", "Baixar", "Configurar aplicação"]) await expect(t.getByRole("link", { name: n })).toBeVisible();
+  await expect(t.getByRole("button", { name: "Adaptar" })).toBeVisible();
+  for (const n of ["Baixar", "Configurar aplicação"]) await expect(t.getByRole("link", { name: n })).toBeVisible();
   await expect(t.getByRole("link", { name: /^Avaliação \(\d+\)$/ })).toBeVisible();
   await t.getByRole("link", { name: "Banco de questões", exact: true }).click();
   await t.waitForURL(new RegExp(`/provas/${id}/banco`));
