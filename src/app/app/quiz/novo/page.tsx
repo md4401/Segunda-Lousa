@@ -18,15 +18,16 @@ export default async function Novo() {
           <span className="qchoice-go">Começar →</span>
         </Link>
         {ia ? (
-          <Link href="/app/assistente?novo=quiz" className="qchoice-card" data-testid="criar-gizia">
+          <Link href="/app/quiz/novo/gerar" className="qchoice-card" data-testid="criar-gizia">
             <span className="qchoice-ico giz" aria-hidden>✦</span>
             <h2>Criar com a GizIA</h2>
-            <p>Abre uma conversa nova: a GizIA pergunta sobre a turma e o tema e escreve o quiz. Depois você revisa e ajusta.</p>
-            <span className="qchoice-go">Conversar com a GizIA →</span>
+            <p>Informe tema, série, dificuldade e quantidade de perguntas. A GizIA escreve o quiz e abre no editor para você revisar.</p>
+            <span className="qchoice-go">Gerar quiz →</span>
           </Link>
         ) : (
           <div className="qchoice-card off"><span className="qchoice-ico giz" aria-hidden>✦</span><h2>Criar com a GizIA</h2><p>A GizIA ainda não está ativada nesta instalação.</p></div>)}
       </div>
+      {ia && <p className="hint"><Link className="link-btn" href="/app/assistente?novo=quiz">Prefere conversar? A GizIA também monta o quiz pelo chat.</Link></p>}
     </div>
   );
 }

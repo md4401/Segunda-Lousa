@@ -1115,6 +1115,7 @@ export const liveQuizzes = pgTable("live_quizzes", {
   ownerId: uuid("owner_id").notNull().references(() => users.id, { onDelete: "cascade" }),
   title: text("title").notNull(),
   perguntas: jsonb("perguntas").$type<QuizPergunta[]>().notNull().default([]),
+  imagens: jsonb("imagens").$type<(string | null)[]>().notNull().default([]), // uma imagem opcional por pergunta (data URL reduzida), na mesma ordem
   createdAt: created(),
 }, (t) => [index("live_quizzes_owner_idx").on(t.ownerId)]);
 
@@ -1127,6 +1128,10 @@ export const liveGames = pgTable("live_games", {
   current: integer("current").notNull().default(-1),
   questionStartedAt: timestamp("question_started_at", { withTimezone: true }),
   perguntas: jsonb("perguntas").$type<QuizPergunta[]>().notNull(), // cópia congelada no início do jogo
+  allowAnon: boolean("allow_anon").notNull().default(true), // desligado: o aluno informa nome e sobrenome
+  imagens: jsonb("imagens").$type<(string | null)[]>().notNull().default([]), // cópia congelada das imagens
+  mode: text("mode").notNull().default("classico"), // classico | times | sem_pontos | sobrevivencia
+  classId: uuid("class_id").references(() => classes.id, { onDelete: "set null" }), // turma vinculada (opcional)
   createdAt: created(),
 }, (t) => [uniqueIndex("live_games_code_uq").on(t.code)]);
 
@@ -1136,6 +1141,7 @@ export const livePlayers = pgTable("live_players", {
   nickname: text("nickname").notNull(),
   secret: text("secret").notNull(),
   score: integer("score").notNull().default(0),
+  team: text("team"), // modo Times: amarelo | azul
   createdAt: created(),
 }, (t) => [uniqueIndex("live_players_nick_uq").on(t.gameId, t.nickname)]);
 

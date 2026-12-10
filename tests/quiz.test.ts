@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { alinharImagens, ehVF, encerradas, escolherTime, modoValido, placarTimes, sobrevivente, temSobrenome, VF_OPCOES } from "@/lib/core/quiz-modos";
+import { lerQuizGerado, promptDoQuiz } from "@/lib/core/quiz-gerar";
 import { validarPerguntas, gerarCodigo, lerPerguntas, normalizarCodigo, pontosDaResposta, perguntasParaTexto, ranking } from "@/lib/core/quiz";
 
 describe("quiz ao vivo", () => {
@@ -35,5 +37,36 @@ describe("quiz ao vivo", () => {
     expect(validarPerguntas([{ texto: "x", opcoes: ["a", ""], certa: 0 }]).erros[0]).toMatch(/branco/);
     expect(validarPerguntas([{ texto: "", opcoes: ["a", "b"], certa: 0 }]).erros[0]).toMatch(/enunciado/);
     expect(validarPerguntas("lixo").perguntas).toEqual([]);
+  });
+});
+
+describe("quiz ao vivo: modos de partida", () => {
+  it("valida o modo e equilibra os times", () => {
+    expect(modoValido("times")).toBe("times"); expect(modoValido("xyz")).toBe("classico");
+    expect(escolherTime({})).toBe("amarelo"); expect(escolherTime({ amarelo: 1 })).toBe("azul"); expect(escolherTime({ amarelo: 2, azul: 2 })).toBe("amarelo");
+  });
+  it("placar de times usa a média dos membros", () => {
+    const r = placarTimes([{ team: "amarelo", score: 1000 }, { team: "amarelo", score: 500 }, { team: "azul", score: 900 }]);
+    expect(r[0]).toMatchObject({ id: "azul", media: 900, pos: 1 }); expect(r[1]).toMatchObject({ id: "amarelo", media: 750, membros: 2 });
+  });
+  it("sobrevivência: só vive quem acertou tudo que já encerrou", () => {
+    expect(encerradas("lobby", -1)).toBe(0); expect(encerradas("question", 2)).toBe(2); expect(encerradas("results", 2)).toBe(3);
+    expect(sobrevivente([], 0)).toBe(true);
+    expect(sobrevivente([{ q: 0, correct: true }, { q: 1, correct: true }], 2)).toBe(true);
+    expect(sobrevivente([{ q: 0, correct: true }, { q: 1, correct: false }], 2)).toBe(false);
+    expect(sobrevivente([{ q: 0, correct: true }], 2)).toBe(false);
+  });
+  it("reconhece verdadeiro/falso, imagens e nome completo", () => {
+    expect(ehVF({ opcoes: VF_OPCOES })).toBe(true); expect(ehVF({ opcoes: ["a", "b"] })).toBe(false);
+    const ok = "data:image/jpeg;base64,AAAA";
+    expect(alinharImagens([ok, "javascript:x", 5], 4)).toEqual([ok, null, null, null]);
+    expect(temSobrenome("Ana Souza")).toBe(true); expect(temSobrenome("Ana")).toBe(false);
+  });
+  it("lê o quiz gerado pela IA e converte V/F", () => {
+    const r = lerQuizGerado('texto {"titulo":"Cubismo","perguntas":[{"tipo":"quiz","texto":"Q1?","opcoes":["a","b","c","d"],"certa":2},{"tipo":"vf","texto":"Afirmação","certa":false},{"tipo":"quiz","texto":"ruim","opcoes":["a"],"certa":0}]} fim');
+    expect(r?.titulo).toBe("Cubismo"); expect(r?.perguntas).toHaveLength(2);
+    expect(r?.perguntas[1]).toMatchObject({ opcoes: VF_OPCOES, certa: 1 });
+    expect(lerQuizGerado("sem json")).toBeNull();
+    expect(promptDoQuiz({ tema: "X", serie: "9º ano", dificuldade: "medio", quantidade: 8, contexto: "", idioma: "Português do Brasil", anexo: { nome: "a.pdf", texto: "conteúdo" } }).user).toContain("conteúdo");
   });
 });

@@ -31,3 +31,5 @@ export function ranking<T extends { id: string; score: number; nickname: string 
 
 /** Valida perguntas vindas do construtor ou da GizIA (formato estruturado). */
 export const validarPerguntas = (entrada: unknown) => rs<{ perguntas: Pergunta[]; erros: string[] }>("validarPerguntas", entrada);
+
+export * from "./quiz-modos";
