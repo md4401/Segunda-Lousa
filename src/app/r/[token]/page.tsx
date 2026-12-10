@@ -1,3 +1,4 @@
+import { isSomatorio } from "@/lib/somatorio";
 import { eq } from "drizzle-orm";
 import type { Metadata } from "next";
 import { db } from "@/db";
@@ -34,8 +35,15 @@ export default async function Responder({ params }: { params: Promise<{ token: s
           <fieldset key={it.position} className="card">
             <legend className="px-1 font-bold">Questão {it.position}</legend>
             <p className="statement whitespace-pre-line">{it.statement}</p>
+            {isSomatorio(it.alternatives) ? (
+              <div className="mt-2 space-y-1">
+                <ol className="space-y-1">{it.alternatives.map((a) => <li key={a.key} className="statement text-base"><strong>{a.key})</strong> {a.text}</li>)}</ol>
+                <label className="mt-2 flex items-center gap-2 font-normal">Soma das corretas <input type="number" inputMode="numeric" min={0} max={127} name={`q${it.position}`} className="input !w-24" /></label>
+              </div>
+            ) : (
             <div className="mt-2 space-y-1">{it.alternatives.map((a) => (
               <label key={a.key} className="flex items-start gap-2 font-normal"><input type="radio" name={`q${it.position}`} value={a.key} className="mt-1.5" /><span className="statement text-base"><strong>{a.key})</strong> {a.text}</span></label>))}</div>
+            )}
           </fieldset>))}
         <p className="hint">Questões sem resposta serão registradas em branco. Depois de enviar não é possível alterar.</p>
         <SubmitButton pendingLabel="Enviando…">Enviar respostas</SubmitButton>

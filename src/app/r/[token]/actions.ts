@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { digitalLinks, applications, responses, studentPresence } from "@/db/schema";
 import { applicationKey } from "@/lib/correction";
 import { scoreResponse } from "@/lib/core/answerkey";
+import { isChaveSomatorio, normalizeSomatorio } from "@/lib/somatorio";
 import { rateLimit } from "@/lib/ratelimit";
 import { ip } from "@/lib/auth-core";
 import type { FormState } from "@/components/form";
@@ -20,7 +21,7 @@ export async function submitDigitalAction(token: string, _: FormState, fd: FormD
   const key = await applicationKey(app);
   const rows = key.items.map((it) => {
     const raw = String(fd.get(`q${it.position}`) ?? "").toUpperCase();
-    const value = /^[A-E]$/.test(raw) ? raw : "-";
+    const value = isChaveSomatorio(it.key) ? (normalizeSomatorio(raw).error ? "-" : normalizeSomatorio(raw).value) : /^[A-E]$/.test(raw) ? raw : "-";
     const sc = scoreResponse({ key: it.key, points: it.points, value, status: "answered" });
     return { applicationId: app.id, studentId: link.studentId, position: it.position, value, status: sc.status, points: sc.points == null ? null : String(sc.points) };
   });
