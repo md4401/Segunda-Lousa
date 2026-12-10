@@ -91,7 +91,8 @@ def processa(rows, cachedirs, saida, limite=None):
         inicios = {}
         for q in qs:  # posição de início de cada questão (para delimitar o fim da anterior)
             p0 = (q.get("pagina") or 1) - 1
-            for i in (p0, p0 + 1, p0 - 1):
+            cand = (p0, p0 + 1, p0 - 1) if q.get("pagina") else range(len(doc.pages))
+            for i in cand:
                 if 0 <= i < len(doc.pages):
                     w, off = acha_inicio(pg(i)[1], q["enunciado"])
                     if w:

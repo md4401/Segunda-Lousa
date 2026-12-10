@@ -3,11 +3,21 @@ sys.path.insert(0,'/tmp/w/scripts')
 from enemlib import pageinfo
 BASE='/mnt/user-data/uploads/Downloads/enem-baixar/enem'
 URLS='https://download.inep.gov.br/educacao_basica/enem'
+def gutter(page):
+    W=page.width; ws=page.extract_words()
+    best=None
+    for x in range(int(W*0.40),int(W*0.60)):
+        if not any(w['x0']<x<w['x1'] for w in ws):
+            if best is None or abs(x-W/2)<abs(best-W/2): best=x
+    return best if best else W/2
 def pages_text(pdf):
+    import pdfplumber
     pages,w,h=pageinfo(pdf); out=[]
+    doc=pdfplumber.open(pdf)
     for p in range(1,pages+1):
-        for x in (0,w/2):
-            t=subprocess.run(['pdftotext','-f',str(p),'-l',str(p),'-x',str(int(x)),'-y','0','-W',str(int(w/2)),'-H',str(int(h)),pdf,'-'],capture_output=True,text=True).stdout
+        g=gutter(doc.pages[p-1]); W=doc.pages[p-1].width; H=doc.pages[p-1].height
+        for x0,wd in ((0,g),(g,W-g)):
+            t=subprocess.run(['pdftotext','-f',str(p),'-l',str(p),'-x',str(int(x0)),'-y','0','-W',str(int(wd)+1),'-H',str(int(H)),pdf,'-'],capture_output=True,text=True).stdout
             out.append((p,t))
     return out
 def img_pages(pdf):
