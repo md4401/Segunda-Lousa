@@ -34,7 +34,7 @@ export default async function Biblioteca({ searchParams }: { searchParams: Promi
   const pending = manager ? rows.filter((r) => r.m.approval === "pending") : [];
   const items: Item[] = [
     ...provas.map((p): Item => ({ key: `p${p.id}`, tipo: "prova", title: p.title, meta: `Prova · ${p.status === "applied" ? "aplicada" : "rascunho"}`, at: p.at, open: { href: `/app/provas/${p.id}`, label: "Abrir" } })),
-    ...apres.map((a): Item => ({ key: `a${a.id}`, tipo: "apresentacao", title: a.title, meta: "Apresentação · PowerPoint", at: a.at, open: { href: `/api/assistente/arquivo/${a.id}`, label: "Baixar" } })),
+    ...apres.map((a): Item => ({ key: `a${a.id}`, tipo: "apresentacao", title: a.title, meta: "Apresentação · PowerPoint", at: a.at, open: { href: `/app/apresentacoes/${a.id}`, label: "Abrir" } })),
     ...rows.map(({ m, cname }): Item => ({
       key: `m${m.id}`, tipo: "material", title: m.title, at: m.createdAt, snippet: m.description ?? (m.text ? m.text.slice(0, 140) : null),
       meta: [KIND[m.kind], cname, VIS[m.visibility], m.approval !== "approved" ? (m.approval === "pending" ? "aguardando aprovação" : "rejeitado") : null, m.ownerId !== ctx.user.id ? "da escola" : null].filter(Boolean).join(" · "),
@@ -57,7 +57,7 @@ export default async function Biblioteca({ searchParams }: { searchParams: Promi
           <label className="sr-only" htmlFor="lib-turma">Turma</label><select id="lib-turma" name="turma" defaultValue={sp.turma ?? ""}><option value="">Todas as turmas</option>{cls.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select><button type="submit" className="btn btn-ghost btn-sm">Filtrar</button></form>
       </div>
       {pending.length > 0 && <section className="card-amber mb-4"><h2 className="mb-2 text-lg">Aguardando aprovação ({pending.length})</h2><ul className="space-y-2 text-sm">{pending.map(({ m }) => <li key={m.id} className="flex flex-wrap items-center justify-between gap-2"><span>{m.title} <span className="hint">· {VIS[m.visibility]}</span></span><span className="flex gap-3"><form action={approveMaterialAction.bind(null, m.id, true)}><button className="link-btn" type="submit">Aprovar</button></form><form action={approveMaterialAction.bind(null, m.id, false)}><button className="link-btn text-danger" type="submit">Rejeitar</button></form></span></li>)}</ul></section>}
-      {items.length === 0 ? <div className="lib-empty"><p>{q || sp.turma ? "Nada encontrado." : "Sua biblioteca está vazia."}</p><p className="hint">Crie uma <Link href="/app/provas/montar">prova</Link>, peça uma apresentação à <Link href="/app/assistente">GizIA</Link> ou adicione um material.</p></div> : (
+      {items.length === 0 ? <div className="lib-empty"><p>{q || sp.turma ? "Nada encontrado." : "Sua biblioteca está vazia."}</p><p className="hint">Crie uma <Link href="/app/provas/montar">prova</Link>, uma <Link href="/app/apresentacoes/nova">apresentação</Link> ou adicione um material.</p></div> : (
         <ul className="lib-list">{items.map((it) => (
           <li key={it.key} className="lib-row">
             <span className={`lib-ico ${it.tipo}`} aria-hidden>{ICON[it.tipo]}</span>

@@ -13,7 +13,7 @@ import { situation } from "@/lib/core/grades";
 import { gradeLabel, subjectLabel, SUBJECTS, GRADES } from "@/lib/taxonomy";
 import { selecionarPorTemas, criarProvaPorTemas } from "@/lib/montar";
 import { criarPlanoDeAula } from "@/lib/planos";
-import { deckSchema, pedidosDeImagem, TEMAS_DECK } from "@/lib/core/deck";
+import { deckSchema, normalizar, pedidosDeImagem, TEMAS_DECK } from "@/lib/core/deck";
 import { baixarImagens } from "./imagens";
 import { sql } from "drizzle-orm";
 
@@ -124,9 +124,10 @@ export const FERRAMENTAS: Ferramenta[] = [
     schema: deckSchema.extend({ confirmado: z.boolean().optional() }),
     rodar: async (ctx, a) => {
       const { confirmado: _c, ...entrada } = a; void _c;
-      const imagens = await baixarImagens(pedidosDeImagem(entrada));
-      const [f] = await db.insert(assistantFiles).values({ orgId: ctx.org.id, ownerId: ctx.user.id, kind: "pptx", title: entrada.titulo, data: { ...entrada, imagens } }).returning();
-      return { resultado: { criada: true, slides: entrada.slides.length + 1, tema: entrada.tema, fotos: Object.keys(imagens).length, fotos_pedidas: pedidosDeImagem(entrada).length }, links: [{ label: "Baixar PowerPoint (.pptx)", href: `/api/assistente/arquivo/${f.id}` }] };
+      const comIds = normalizar(entrada);
+      const imagens = await baixarImagens(pedidosDeImagem(comIds));
+      const [f] = await db.insert(assistantFiles).values({ orgId: ctx.org.id, ownerId: ctx.user.id, kind: "pptx", title: entrada.titulo, data: { ...comIds, imagens } }).returning();
+      return { resultado: { criada: true, slides: entrada.slides.length + 1, tema: entrada.tema, fotos: Object.keys(imagens).length, fotos_pedidas: pedidosDeImagem(comIds).length }, links: [{ label: "Abrir, editar e apresentar", href: `/app/apresentacoes/${f.id}` }, { label: "Baixar PowerPoint (.pptx)", href: `/api/assistente/arquivo/${f.id}` }] };
     },
   },
   {
