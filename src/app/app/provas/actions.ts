@@ -218,9 +218,15 @@ export async function addManualAction(id: string, questionId: string) {
 }
 
 export async function addManualFormAction(id: string, questionId: string) {
+  return addManualBackAction(id, questionId, `/app/provas/${id}`);
+}
+
+/** Como a anterior, mas volta para `back` (ex.: a aba Banco da prova), desde que seja um caminho desta prova. */
+export async function addManualBackAction(id: string, questionId: string, back: string) {
+  const dest = back.startsWith(`/app/provas/${id}`) ? back : `/app/provas/${id}`;
   const r = await addManualAction(id, questionId);
-  if ("error" in r) redirect(`/app/provas/${id}?erro=${encodeURIComponent(r.error!)}`);
-  redirect(`/app/provas/${id}`);
+  if ("error" in r) redirect(`${dest}?erro=${encodeURIComponent(r.error!)}`);
+  redirect(dest);
 }
 
 export async function pointsAction(id: string, _: FormState, fd: FormData): Promise<FormState> {
