@@ -1,3 +1,4 @@
+import { reflowEnunciado } from "@/lib/core/reflow";
 import "server-only";
 import { and, eq, inArray, asc, desc, ne, or, isNull } from "drizzle-orm";
 import { db } from "@/db";
@@ -216,9 +217,9 @@ export async function buildSnapshot(a: typeof assessments.$inferSelect, settings
     instructionsRich: a.layout?.instructions ?? null,
     blocks: (a.layout?.blocks ?? []).filter((b) => b.text.trim()).map((b) => ({ id: b.id, beforePosition: b.beforeItemId ? (items.find((x) => x.item.id === b.beforeItemId)?.item.position ?? null) : null, text: b.text })),
     items: items.map((i) => ({
-      position: i.item.position, questionId: i.q.id, points: i.item.points, title: i.q.title, statement: i.q.statement, alternatives: effective(i.item, i.q).alternatives,
+      position: i.item.position, questionId: i.q.id, points: i.item.points, title: i.q.title, statement: reflowEnunciado(i.q.statement), alternatives: effective(i.item, i.q).alternatives,
       answer: effective(i.item, i.q).answer, resolution: i.item.override?.resolution ?? null, justify: !!i.item.override?.justify, institution: i.q.institution, exam: i.q.exam, year: i.q.year, booklet: i.q.booklet, number: i.q.number, page: i.q.page, sourceUrl: i.q.sourceUrl,
-      itemId: i.item.id, ocultar: i.item.override?.ocultarFiguras ?? null, rich: i.item.override ? { statement: i.item.override.statement ?? null, alternatives: i.item.override.alternatives ?? null } : null,
+      itemId: i.item.id, subject: i.q.subject, ocultar: i.item.override?.ocultarFiguras ?? null, rich: i.item.override ? { statement: i.item.override.statement ?? null, alternatives: i.item.override.alternatives ?? null } : null,
       assessed: i.q.assessed, prerequisites: i.q.prerequisites, difficulty: effective(i.item, i.q).difficulty, estSeconds: i.q.estSeconds, reason: i.item.reason, stimulusId: i.q.stimulusId,
     })),
   };

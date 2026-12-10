@@ -10,7 +10,9 @@ config();
 import { neon, neonConfig } from "@neondatabase/serverless";
 import { drizzle } from "drizzle-orm/neon-http";
 import { and, eq, inArray } from "drizzle-orm";
-import { questions } from "../src/db/schema";
+import { questions, questionImages } from "../src/db/schema";
+import { isNull } from "drizzle-orm";
+import { suspeitasDaQuestao, GRAVES, chaveDuplicata } from "../src/lib/core/suspeitas";
 import { problemasDaQuestao, impressaoDigital } from "../src/lib/core/qualidade";
 
 const url = process.env.DATABASE_URL;
@@ -20,17 +22,20 @@ else if (process.env.NEON_FETCH_VIA_HOST === "1") neonConfig.fetchEndpoint = `ht
 const db = drizzle(neon(url));
 const aplicar = process.argv.includes("--aplicar");
 
-const rows = await db.select({ id: questions.id, statement: questions.statement, alternatives: questions.alternatives, answer: questions.answer, origin: questions.origin, institution: questions.institution, year: questions.year, number: questions.number })
+const rows = await db.select({ id: questions.id, statement: questions.statement, alternatives: questions.alternatives, answer: questions.answer, origin: questions.origin, subject: questions.subject, stimulusId: questions.stimulusId, institution: questions.institution, year: questions.year, number: questions.number })
   .from(questions).where(and(eq(questions.status, "released"), eq(questions.voided, false)));
 const ruins = new Map<string, string[]>(); const porMotivo: Record<string, number> = {};
+const comFigura = new Set((await db.selectDistinct({ q: questionImages.questionId }).from(questionImages).where(isNull(questionImages.assessmentItemId))).map((x) => x.q));
 for (const r of rows) {
-  const p = problemasDaQuestao(r);
+  // problemas do núcleo + suspeitas graves (cabeçalho de caderno/área, texto corrompido, disciplina trocada, apoio ausente…)
+  const extra = r.origin && r.origin !== "banco" ? [] : suspeitasDaQuestao({ statement: r.statement, alternatives: r.alternatives, subject: r.subject }, { temFigura: comFigura.has(r.id) || !!r.stimulusId }).filter((x) => GRAVES.includes(x)).map((x) => `suspeita:${x}`);
+  const p = [...problemasDaQuestao(r), ...extra];
   if (p.length) { ruins.set(r.id, p); for (const m of p) porMotivo[m] = (porMotivo[m] ?? 0) + 1; }
 }
 const vistos = new Map<string, string>(); const dups: string[] = [];
 for (const r of rows.filter((x) => !ruins.has(x.id) && (!x.origin || x.origin === "banco")).sort((a, b) => b.year - a.year)) {
-  const k = impressaoDigital(r);
-  if (vistos.has(k)) dups.push(r.id); else vistos.set(k, r.id);
+  const k = impressaoDigital(r); const k2 = `c:${chaveDuplicata(r)}`;
+  if (vistos.has(k) || vistos.has(k2)) dups.push(r.id); else { vistos.set(k, r.id); vistos.set(k2, r.id); }
 }
 console.log(`Liberadas: ${rows.length}`);
 console.log(`Com problema: ${ruins.size}`, porMotivo);

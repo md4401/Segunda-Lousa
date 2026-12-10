@@ -21,6 +21,7 @@ import { parseAnswerKey } from "@/lib/core/answerkey";
 import { audit, track } from "@/lib/audit";
 import { normalizeMarkup } from "@/lib/core/richtext";
 import { aiAvailable, aiEditarQuestao } from "@/lib/ai";
+import { reflowEnunciado } from "@/lib/core/reflow";
 import { copiarFigurasDosItens } from "@/lib/figuras";
 import { SemCreditos } from "@/lib/credits";
 import { rateLimit } from "@/lib/ratelimit";
@@ -282,7 +283,7 @@ export async function saveQuestionAction(id: string, itemId: string, p: EdicaoQu
   const altsSame = base.length === altsMk.length && base.every((b, n) => b.key === altsMk[n].key && normalizeMarkup(esc(b.text)) === altsMk[n].text);
   const answer = keys[ai];
   const override: ItemOverride = {
-    ...(statement !== normalizeMarkup(esc(row.q.statement ?? "")) ? { statement } : {}),
+    ...(statement !== normalizeMarkup(esc(reflowEnunciado(row.q.statement))) ? { statement } : {}),
     ...(altsSame ? {} : { alternatives: altsMk }),
     ...(answer !== row.q.answer ? { answer } : {}),
     ...(difficulty !== row.q.difficulty ? { difficulty } : {}),

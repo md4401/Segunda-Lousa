@@ -91,3 +91,13 @@ export function extractExclusions(text: string): string[] {
   }
   return [...slugs];
 }
+
+/** Disciplina que vai no cabeçalho da prova: a mais frequente entre as questões. Sem a informação (provas antigas), deixa em branco para preencher à mão. */
+export function disciplinaDaProva(items: { subject?: string }[]): string {
+  const n = new Map<string, number>();
+  for (const i of items) if (i.subject) n.set(i.subject, (n.get(i.subject) ?? 0) + 1);
+  const top = [...n].sort((a, b) => b[1] - a[1])[0]?.[0];
+  if (!top) return "__________";
+  const lp = (n.get("lingua-portuguesa") ?? 0) + (n.get("literatura") ?? 0);
+  return subjectLabel(top === "literatura" && lp > (n.get("literatura") ?? 0) ? "lingua-portuguesa" : top);
+}
