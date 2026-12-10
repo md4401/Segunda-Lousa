@@ -2,12 +2,13 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { fromHtml, toHtml } from "@/lib/core/richtext";
-import { saveQuestionAction } from "@/app/app/provas/actions";
+import { saveQuestionAction, editarComIAAction } from "@/app/app/provas/actions";
 
 type Props = {
   assessmentId: string; itemId: string; number: number;
-  statement: string; alternatives: string[]; answerIndex: number; difficulty: number; points: number; justify: boolean; resolution: string;
+  statement: string; alternatives: string[]; answerIndex: number; difficulty: number; points: number; justify: boolean; resolution: string; iaOk?: boolean;
 };
+const PEDIDOS_IA = ["Simplificar a linguagem", "Deixar mais difícil", "Encurtar o enunciado", "Contextualizar no dia a dia", "Revisar e corrigir erros"];
 const LEVELS = ["Muito fácil", "Fácil", "Médio", "Difícil", "Muito difícil"];
 const MAX_ALTS = 5;
 
@@ -49,6 +50,10 @@ export function QuestionEditor(p: Props) {
   const [showRes, setShowRes] = useState(!!p.resolution);
   const [busy, setBusy] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  const [iaOpen, setIaOpen] = useState(false);
+  const [iaTexto, setIaTexto] = useState("");
+  const [iaBusy, setIaBusy] = useState(false);
+  const [antes, setAntes] = useState<{ statement: string; alts: string[]; correct: number } | null>(null);
   const read = (el: HTMLElement | null | undefined) => fromHtml(el?.innerHTML ?? "");
   const syncAlts = () => alts.map((a) => ({ id: a.id, markup: altEls.current[a.id] ? read(altEls.current[a.id]) : a.markup }));
   const addAlt = () => { if (alts.length >= MAX_ALTS) return; setAlts([...syncAlts(), { id: nextId.current++, markup: "" }]); };
@@ -56,6 +61,25 @@ export function QuestionEditor(p: Props) {
     if (alts.length <= 2) return;
     const cur = syncAlts(); cur.splice(idx, 1); setAlts(cur);
     setCorrect((c) => (c === idx ? 0 : c > idx ? c - 1 : c));
+  };
+  const pedirIA = async (instrucao: string) => {
+    if (!instrucao.trim()) return;
+    setIaBusy(true); setErro(null);
+    const cur = syncAlts(); const prev = { statement: read(stmt.current), alts: cur.map((a) => a.markup), correct };
+    try {
+      const r = await editarComIAAction(p.assessmentId, p.itemId, { instrucao, statement: prev.statement, alternatives: prev.alts, answerIndex: correct });
+      if (!r.ok) { setErro(r.error); setIaBusy(false); return; }
+      setAntes(prev);
+      if (stmt.current) stmt.current.innerHTML = toHtml(r.statement);
+      setAlts(r.alternatives.map((m) => ({ id: nextId.current++, markup: m })));
+      setCorrect(r.answerIndex); setIaOpen(false); setIaTexto("");
+    } catch { setErro("Não consegui falar com a GizIA agora. Tente de novo."); }
+    setIaBusy(false);
+  };
+  const desfazerIA = () => {
+    if (!antes) return;
+    if (stmt.current) stmt.current.innerHTML = toHtml(antes.statement);
+    setAlts(antes.alts.map((m) => ({ id: nextId.current++, markup: m }))); setCorrect(antes.correct); setAntes(null);
   };
   const step = (d: number) => setPoints((v) => String(Math.max(0, Math.round((Number(v.replace(",", ".")) || 0) * 2 + d) / 2)).replace(".", ","));
   const save = async () => {
@@ -79,7 +103,22 @@ export function QuestionEditor(p: Props) {
           {LEVELS.map((l, n) => <option key={l} value={n + 1}>{l}</option>)}
         </select>
         <span className="badge badge-gray">Objetiva</span>
+        {p.iaOk && (
+          <div className="relative ml-auto">
+            <button type="button" className="btn btn-ghost btn-sm" aria-haspopup="true" aria-expanded={iaOpen} disabled={iaBusy} onClick={() => setIaOpen((v) => !v)}>{iaBusy ? "GizIA pensando…" : "Editar com IA ▾"}</button>
+            {iaOpen && (
+              <div className="absolute right-0 z-30 mt-2 w-72 space-y-1 rounded-xl border border-line bg-white p-2 shadow-xl" role="menu" aria-label="Editar com IA">
+                {PEDIDOS_IA.map((t) => <button key={t} type="button" role="menuitem" className="link-btn w-full !justify-start" onClick={() => void pedirIA(t)}>{t}</button>)}
+                <form className="flex gap-1 border-t border-line pt-2" onSubmit={(e) => { e.preventDefault(); void pedirIA(iaTexto); }}>
+                  <label className="sr-only" htmlFor={`ia-${p.itemId}`}>Pedido para a GizIA</label>
+                  <input id={`ia-${p.itemId}`} className="input !py-1 text-sm" maxLength={500} value={iaTexto} onChange={(e) => setIaTexto(e.target.value)} placeholder="Ou escreva o que quer" />
+                  <button type="submit" className="btn btn-sm" disabled={!iaTexto.trim()}>Ir</button>
+                </form>
+                <p className="hint px-1 text-xs">Gasta créditos. Nada é salvo até você clicar em “Salvar questão”.</p>
+              </div>)}
+          </div>)}
       </div>
+      {antes && <p className="card-tint flex flex-wrap items-center gap-2 text-sm" role="status">A GizIA reescreveu a questão. Confira o texto e o gabarito. <button type="button" className="link-btn" onClick={desfazerIA}>Desfazer</button></p>}
       <Box markup={p.statement} label={`Enunciado da questão ${p.number}`} boxRef={(n) => { stmt.current = n; }} minH="6rem" />
       <ol className="space-y-2" role="radiogroup" aria-label="Alternativas (marque a correta)">
         {alts.map((a, idx) => (

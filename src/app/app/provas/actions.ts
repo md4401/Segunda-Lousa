@@ -20,6 +20,9 @@ import { checkIntegrity } from "@/lib/core/selection";
 import { parseAnswerKey } from "@/lib/core/answerkey";
 import { audit, track } from "@/lib/audit";
 import { normalizeMarkup } from "@/lib/core/richtext";
+import { aiAvailable, aiEditarQuestao } from "@/lib/ai";
+import { SemCreditos } from "@/lib/credits";
+import { rateLimit } from "@/lib/ratelimit";
 import { todayISO } from "@/lib/format";
 import type { FormState } from "@/components/form";
 
@@ -228,6 +231,25 @@ export async function addManualBackAction(id: string, questionId: string, back: 
   const r = await addManualAction(id, questionId);
   if ("error" in r) redirect(`${dest}?erro=${encodeURIComponent(r.error!)}`);
   redirect(dest);
+}
+
+/** "Editar com IA": a GizIA propõe uma nova redação para a questão aberta no editor. Nada é salvo até o professor confirmar. */
+export async function editarComIAAction(id: string, itemId: string, p: { instrucao: string; statement: string; alternatives: string[]; answerIndex: number }): Promise<{ ok: true; statement: string; alternatives: string[]; answerIndex: number } | { ok: false; error: string }> {
+  const ctx = await requireCtx();
+  const a = await loadAssessment(ctx, id);
+  if (a.ownerId !== ctx.user.id && ctx.org.role !== "coordinator") return { ok: false, error: "Só quem criou a prova (ou a coordenação) pode editar." };
+  if (!aiAvailable()) return { ok: false, error: "A GizIA não está ativada nesta instalação." };
+  const [row] = await db.select({ id: assessmentItems.id }).from(assessmentItems).where(and(eq(assessmentItems.id, itemId), eq(assessmentItems.assessmentId, id))).limit(1);
+  if (!row) return { ok: false, error: "Questão não encontrada nesta prova." };
+  const instrucao = String(p.instrucao ?? "").trim();
+  if (!instrucao) return { ok: false, error: "Escolha ou escreva o que a GizIA deve fazer." };
+  if (!(await rateLimit(`editar-ia:${ctx.user.id}`, 40, 3600))) return { ok: false, error: "Muitos pedidos em pouco tempo. Tente de novo mais tarde." };
+  const alts = (Array.isArray(p.alternatives) ? p.alternatives : []).map(String).slice(0, 5);
+  try {
+    const r = await aiEditarQuestao({ enunciado: String(p.statement ?? "").slice(0, 6000), alternativas: alts, gabarito: Math.trunc(Number(p.answerIndex)) || 0, instrucao });
+    if (!r) return { ok: false, error: "A GizIA não devolveu uma questão válida. Tente reformular o pedido." };
+    return { ok: true, statement: r.enunciado, alternatives: r.alternativas, answerIndex: r.gabarito };
+  } catch (e) { return { ok: false, error: e instanceof SemCreditos ? e.message : "Não consegui falar com a GizIA agora. Tente de novo." }; }
 }
 
 export type EdicaoQuestao = { statement: string; alternatives: string[]; answerIndex: number; difficulty: number; points: number; justify: boolean; resolution: string };

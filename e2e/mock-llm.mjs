@@ -17,6 +17,7 @@ http.createServer((req, res) => {
       const linhas = usr.split("Questões (uma por linha, JSON):\n")[1].split("\nDevolva JSON")[0].split("\n").map((l) => JSON.parse(l));
       out = JSON.stringify({ questoes: linhas.map((q) => ({ n: q.n, enunciado: "{b}Adaptado:{/b} " + q.enunciado.replace(/[{}]/g, ""), alternativas: q.alternativas.map((a) => a.replace(/[{}]/g, "")) })) });
     }
+    else if (usr.includes("conforme o pedido do professor")) out = JSON.stringify({ enunciado: "{b}Versão IA:{/b} Quanto é 10 dividido por 2?", alternativas: ["2", "5", "8"], gabarito: "B" });
     else if (usr.includes("Copie fielmente cada questão")) out = JSON.stringify({ questoes: [
       { enunciado: "Quanto é 2 + 3?", alternativas: ["4", "5", "6", "7"], gabarito: "B" },
       { enunciado: "Qual é o dobro de 8?", alternativas: ["12", "14", "16", "18"], gabarito: null }], ignoradas: 1 });
