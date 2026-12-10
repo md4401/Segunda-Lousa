@@ -41,6 +41,13 @@ def acha_inicio(ws, enun, usado=None):
         if w: return w, off
     return None, 0
 
+def acha_marcador(ws, num):
+    """Cabeçalho 'QUESTÃO N' (Enem): a figura costuma vir ENTRE o cabeçalho e o primeiro texto do enunciado."""
+    seq = [t for t, _ in ws]
+    for i in range(len(seq) - 1):
+        if seq[i] == "questao" and seq[i + 1] == str(num): return ws[i][1]
+    return None
+
 def duas_colunas(page):
     ws = page.extract_words()
     if len(ws) < 40: return False
@@ -94,7 +101,9 @@ def processa(rows, cachedirs, saida, limite=None):
             cand = (p0, p0 + 1, p0 - 1) if q.get("pagina") else range(len(doc.pages))
             for i in cand:
                 if 0 <= i < len(doc.pages):
-                    w, off = acha_inicio(pg(i)[1], q["enunciado"])
+                    w = acha_marcador(pg(i)[1], q.get("numero")) if q.get("instituicao") == "Inep" else None
+                    off = 0
+                    if not w: w, off = acha_inicio(pg(i)[1], q["enunciado"])
                     if w:
                         if off: w = dict(w, top=max(0, w["top"] - min(off * 5, 140)), x0=w["x0"])
                         inicios[id(q)] = (i, w); break
