@@ -59,8 +59,7 @@ export default async function Editor({ params, searchParams }: { params: Promise
     <div>
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="truncate">{a.title}</h1>
-          <p className="hint mt-1">{cls ? `${cls.name} · ` : ""}{items.length} questão(ões) · {fmtNum(map.points)} pts · {map.minutes} min <span role="status" className="ok" title={`Revisão ${a.revision}`}>· ✓ Salvo</span></p>
+          <p className="hint">{cls ? `${cls.name} · ` : ""}{items.length} questão(ões) · {fmtNum(map.points)} pts · {map.minutes} min <span role="status" className="ok" title={`Revisão ${a.revision}`}>· ✓ Salvo</span></p>
         </div>
         <div className="flex items-center gap-2">
           <details className="relative">
