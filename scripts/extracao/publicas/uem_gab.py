@@ -53,3 +53,20 @@ def provisorio(pdf):
     import subprocess
     t = subprocess.run(['pdftotext', '-layout', pdf, '-'], capture_output=True, text=True).stdout
     return 'PROVISÓRIO' in t.upper() or 'PROVISORIO' in t.upper()
+
+def pas_decode(pdf, etapa):
+    """Gabarito PAS: arquivo único com ETAPA 1/2/3 ou arquivo por etapa. Linhas 'NN SS alt-alt'."""
+    import subprocess
+    t = subprocess.run(['pdftotext', '-layout', pdf, '-'], capture_output=True, text=True).stdout
+    res = {}; cur = None; multi = len(set(re.findall(r'ETAPA\s+(\d)\s*$', t, re.M))) > 1
+    for ln in t.splitlines():
+        m = re.search(r'ETAPA\s+(\d)\s*$', ln)
+        if m: cur = int(m[1]); continue
+        if re.search(r'ANEXO\s+II\b', ln): break
+        if multi and cur != etapa: continue
+        m = re.match(r'^\s*(\d{2})(\*?)\s+(\d{2})\s+((?:\d{2}-?)+)\s*$', ln)
+        if m:
+            soma = m[3]; alts = [int(x) for x in m[4].strip('-').split('-')]
+            if sum(alts) != int(soma): continue
+            res.setdefault(int(m[1]), []).append((soma, bool(m[2])))
+    return res
