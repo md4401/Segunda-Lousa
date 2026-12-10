@@ -16,6 +16,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
   if (!/^[0-9a-f-]{36}$/i.test(id)) return new NextResponse("Não encontrado", { status: 404 });
   const [f] = await db.select().from(assistantFiles).where(and(eq(assistantFiles.id, id), eq(assistantFiles.ownerId, ctx.user.id))).limit(1);
   if (!f) return new NextResponse("Não encontrado", { status: 404 });
+  if (f.data.status === "gerando" || f.data.status === "erro") return new NextResponse("A apresentação ainda não está pronta.", { status: 409 });
   const buf = await renderDeck(paraRender({ ...f.data, titulo: f.title }));
   return new Response(new Uint8Array(buf), { headers: { "Content-Type": "application/vnd.openxmlformats-officedocument.presentationml.presentation", "Content-Disposition": `attachment; filename="${slug(f.title)}.pptx"`, "Cache-Control": "private, no-store" } });
 }
