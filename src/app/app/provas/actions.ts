@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { and, eq, asc, desc, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { assessments, assessmentItems, assessmentHistory, applications, lessonLogs, materials, questions, type Scope, type ItemOverride } from "@/db/schema";
+import { assessments, assessmentItems, assessmentHistory, applications, lessonLogs, materials, questionImages, questions, type Scope, type ItemOverride } from "@/db/schema";
 import { requireCtx } from "@/lib/session";
 import { loadAssessment, loadClass } from "@/lib/access";
 import {
@@ -21,6 +21,7 @@ import { parseAnswerKey } from "@/lib/core/answerkey";
 import { audit, track } from "@/lib/audit";
 import { normalizeMarkup } from "@/lib/core/richtext";
 import { aiAvailable, aiEditarQuestao } from "@/lib/ai";
+import { copiarFigurasDosItens } from "@/lib/figuras";
 import { SemCreditos } from "@/lib/credits";
 import { rateLimit } from "@/lib/ratelimit";
 import { todayISO } from "@/lib/format";
@@ -198,6 +199,7 @@ export async function replaceItemAction(id: string, itemId: string, questionId: 
   if (checkIntegrity(toCandidate(q))) return; // só itens íntegros e liberados entram
   await touch(id, "Trocar item");
   await track("swap", ctx.user.id, ctx.org.id, { assessmentId: id });
+  await db.delete(questionImages).where(eq(questionImages.assessmentItemId, itemId)); // imagens e fórmulas eram da questão anterior
   await db.update(assessmentItems).set({ questionId, override: null, reason: explainReason(q as QRow, q.assessed.filter((s) => a.scope.willFall.includes(s))), pinned: false, manual: false, scopeAck: false }).where(eq(assessmentItems.id, itemId));
   redirect(`/app/provas/${id}`);
 }
@@ -286,6 +288,7 @@ export async function saveQuestionAction(id: string, itemId: string, p: EdicaoQu
     ...(difficulty !== row.q.difficulty ? { difficulty } : {}),
     ...(resolution.trim() ? { resolution } : {}),
     ...(p.justify ? { justify: true } : {}),
+    ...(row.item.override?.ocultarFiguras?.length ? { ocultarFiguras: row.item.override.ocultarFiguras } : {}),
   };
   const next = Object.keys(override).length ? override : null;
   await touch(id, "Editar questão");
@@ -469,7 +472,11 @@ export async function duplicateAssessmentAction(id: string) {
   const a = await loadAssessment(ctx, id);
   const items = await db.select().from(assessmentItems).where(eq(assessmentItems.assessmentId, id)).orderBy(asc(assessmentItems.position));
   const [b] = await db.insert(assessments).values({ orgId: a.orgId, classId: a.classId, ownerId: ctx.user.id, title: `${a.title} (cópia)`.slice(0, 140), scope: a.scope, totalPoints: a.totalPoints, durationMin: a.durationMin, wantedCount: a.wantedCount, filters: a.filters, layout: a.layout }).returning();
-  if (items.length) await db.insert(assessmentItems).values(items.map((i) => ({ assessmentId: b.id, questionId: i.questionId, position: i.position, points: i.points, pinned: i.pinned, reason: i.reason, manual: i.manual, scopeAck: i.scopeAck, override: i.override })));
+  if (items.length) {
+    const novos = await db.insert(assessmentItems).values(items.map((i) => ({ assessmentId: b.id, questionId: i.questionId, position: i.position, points: i.points, pinned: i.pinned, reason: i.reason, manual: i.manual, scopeAck: i.scopeAck, override: i.override }))).returning({ id: assessmentItems.id, position: assessmentItems.position });
+    const porPos = new Map(novos.map((n) => [n.position, n.id]));
+    await copiarFigurasDosItens(items.filter((i) => porPos.has(i.position)).map((i) => ({ de: i.id, para: porPos.get(i.position)! })));
+  }
   await audit(ctx.user.id, ctx.org.id, "assessment.duplicated", b.id, { from: id });
   redirect(`/app/provas/${b.id}`);
 }

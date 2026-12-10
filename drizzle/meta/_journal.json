@@ -148,6 +148,13 @@
       "when": 1795724974337,
       "tag": "0020_figuras_questoes",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1795811374337,
+      "tag": "0021_figuras_da_prova",
+      "breakpoints": true
     }
   ]
 }
