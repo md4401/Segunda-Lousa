@@ -11,6 +11,8 @@ type Props = {
 const PEDIDOS_IA = ["Simplificar a linguagem", "Deixar mais difícil", "Encurtar o enunciado", "Contextualizar no dia a dia", "Revisar e corrigir erros"];
 const LEVELS = ["Muito fácil", "Fácil", "Médio", "Difícil", "Muito difícil"];
 const MAX_ALTS = 5;
+/** Só símbolos que existem nas fontes do PDF e do Word (Latin-1), para não sumirem na impressão. */
+const SIMBOLOS = ["²", "³", "½", "¼", "¾", "×", "÷", "±", "°", "µ"];
 
 function Box({ markup, label, boxRef, minH }: { markup: string; label: string; boxRef: (el: HTMLDivElement | null) => void; minH?: string }) {
   const el = useRef<HTMLDivElement | null>(null);
@@ -21,6 +23,8 @@ function Box({ markup, label, boxRef, minH }: { markup: string; label: string; b
       <div className="qbox-bar no-print" role="toolbar" aria-label={`Formatação: ${label}`}>
         {([["bold", "Negrito", <b key="b">N</b>], ["italic", "Itálico", <i key="i">I</i>], ["underline", "Sublinhado", <u key="u">S</u>]] as const).map(([c, t, g]) => (
           <button key={c} type="button" className="tb-btn" aria-label={t} title={t} onMouseDown={(e) => e.preventDefault()} onClick={() => cmd(c)}>{g}</button>))}
+        <span className="tb-sep" aria-hidden />
+        {SIMBOLOS.map((s) => <button key={s} type="button" className="tb-btn" aria-label={`Inserir ${s}`} title={`Inserir ${s}`} onMouseDown={(e) => e.preventDefault()} onClick={() => document.execCommand("insertText", false, s)}>{s}</button>)}
       </div>
       <div ref={(n) => { el.current = n; boxRef(n); }} role="textbox" aria-multiline aria-label={label} contentEditable suppressContentEditableWarning spellCheck lang="pt-BR" className="qedit" style={{ minHeight: minH }}
         onPaste={(e) => { e.preventDefault(); document.execCommand("insertText", false, e.clipboardData.getData("text/plain")); }} />

@@ -102,6 +102,7 @@ test("Editar questão no cartão: texto, alternativas, gabarito, dificuldade, po
   // enunciado
   const enun = ed.getByRole("textbox", { name: /Enunciado da questão 1/ });
   await enun.click(); await t.keyboard.press("Control+A"); await t.keyboard.type("Quanto é 2 + 3?");
+  await ed.getByRole("button", { name: "Inserir ²" }).first().click(); // símbolo seguro para o PDF
   // alternativas: só 2, correta diferente da do banco
   while (await ed.getByRole("button", { name: /Remover alternativa/ }).count() > 2) await ed.getByRole("button", { name: /Remover alternativa/ }).last().click();
   await expect(ed.getByRole("button", { name: /Remover alternativa/ }).first()).toBeDisabled();
@@ -124,7 +125,7 @@ test("Editar questão no cartão: texto, alternativas, gabarito, dificuldade, po
   expect(dep.override.difficulty).toBe(5);
   expect(dep.override.justify).toBe(true);
   expect(dep.override.resolution).toContain("2 + 3 = 5");
-  expect(dep.override.statement).toContain("Quanto é 2 + 3?");
+  expect(dep.override.statement).toContain("Quanto é 2 + 3?²");
   // a visualização mostra o texto novo e a correta
   await expect(t.getByText("Quanto é 2 + 3?").first()).toBeVisible();
   await expect(t.locator("article[aria-label='Questão 1']").getByText("(correta)")).toHaveCount(1);
