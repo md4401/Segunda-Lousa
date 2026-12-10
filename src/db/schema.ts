@@ -249,7 +249,7 @@ export const assessments = pgTable("assessments", {
   revision: integer("revision").notNull().default(1),
   quotaCounted: boolean("quota_counted").notNull().default(false),
   /** Texto livre da prova: instruções e blocos de texto entre as questões (editor). */
-  layout: jsonb("layout").$type<{ instructions?: string; blocks?: { id: string; beforeItemId: string | null; text: string }[] } | null>(),
+  layout: jsonb("layout").$type<{ instructions?: string; blocks?: { id: string; beforeItemId: string | null; text: string }[]; adaptation?: { de: string; nome: string; para?: string; tags: string[]; bigFont?: boolean } } | null>(),
   createdAt: created(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index("assessments_org_idx").on(t.orgId)]);

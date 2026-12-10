@@ -34,7 +34,7 @@ export async function GET(req: Request) {
     const buf = await renderDocx(snap, { mode: tipo, teacher, className: cls?.name, versionLabel: label });
     return new Response(new Uint8Array(buf), { headers: { "Content-Type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "Content-Disposition": `attachment; filename="${slug(a.title)}-${tipo === "teacher" ? "professor" : "aluno"}.docx"` } });
   }
-  const { bytes, warnings } = await renderExam(snap, { mode: tipo, teacher, className: cls?.name, bigFont: u.searchParams.get("fonte") === "grande", versionLabel: label });
+  const { bytes, warnings } = await renderExam(snap, { mode: tipo, teacher, className: cls?.name, bigFont: u.searchParams.get("fonte") === "grande" || !!a.layout?.adaptation?.bigFont, versionLabel: label });
   const res = pdfResponse(bytes, `${slug(a.title)}-${tipo === "teacher" ? "gabarito-professor" : "aluno"}.pdf`, u.searchParams.get("inline") === "1");
   res.headers.set("X-Questeca-Warnings", encodeURIComponent(warnings.join("|")));
   return res;

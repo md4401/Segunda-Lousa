@@ -14,6 +14,7 @@ import { topicName } from "@/lib/taxonomy";
 import { fmtNum, fmtDateTime } from "@/lib/format";
 import { evaluate } from "@/lib/core/selection";
 import { toHtml } from "@/lib/core/richtext";
+import { aiAvailable } from "@/lib/ai";
 import { QuestionEditor } from "@/components/question-editor";
 
 export const metadata = { title: "Editor da prova" };
@@ -106,7 +107,7 @@ export default async function Editor({ params, searchParams }: { params: Promise
               {editing ? (
                 <div id={`q-${item.id}`} className="mt-3"><QuestionEditor key={item.id} assessmentId={id} itemId={item.id} number={idx + 1}
                   statement={ov?.statement ?? (q.statement ?? "").replace(/\{/g, "{lb}")} alternatives={(ov?.alternatives ?? q.alternatives.map((a) => ({ key: a.key, text: a.text.replace(/\{/g, "{lb}") }))).map((a) => a.text)}
-                  answerIndex={Math.max(0, (ov?.alternatives ?? q.alternatives).findIndex((a) => a.key === eff.answer))} difficulty={eff.difficulty} points={Number(item.points)} justify={!!ov?.justify} resolution={ov?.resolution ?? ""} /></div>
+                  answerIndex={Math.max(0, (ov?.alternatives ?? q.alternatives).findIndex((a) => a.key === eff.answer))} difficulty={eff.difficulty} points={Number(item.points)} justify={!!ov?.justify} resolution={ov?.resolution ?? ""} iaOk={aiAvailable()} /></div>
               ) : (<>
               {ov?.statement ? <p className="statement mt-2" dangerouslySetInnerHTML={{ __html: toHtml(ov.statement) }} /> : <p className="statement mt-2 whitespace-pre-line">{q.statement}</p>}
               <Figuras ids={figMap.get(q.id)?.map((f) => f.id)} />

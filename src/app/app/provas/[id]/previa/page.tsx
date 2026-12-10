@@ -20,7 +20,7 @@ export default async function Previa({ params, searchParams }: { params: Promise
   if (!items.length) return <div className="card"><p>A prova ainda não tem questões para visualizar.</p><Link className="btn mt-3" href={`/app/provas/${id}`}>Voltar ao editor</Link></div>;
   const { snap, label } = await snapshotFor(ctx, a, { draft: true });
   const [cls] = a.classId ? await db.select().from(classes).where(eq(classes.id, a.classId)).limit(1) : [];
-  const { warnings } = await renderExam(snap, { mode: "student", teacher: await ownerName(a.ownerId), className: cls?.name, bigFont: sp.fonte === "grande", versionLabel: label });
+  const { warnings } = await renderExam(snap, { mode: "student", teacher: await ownerName(a.ownerId), className: cls?.name, bigFont: sp.fonte === "grande" || !!a.layout?.adaptation?.bigFont, versionLabel: label });
   const conflicts = await conflictsFor(id, a.scope);
   const info = await planInfo(ctx.org.id);
   const q = (extra: Record<string, string>) => new URLSearchParams({ id, rascunho: "1", ...extra }).toString();
