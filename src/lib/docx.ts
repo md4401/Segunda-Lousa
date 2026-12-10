@@ -20,7 +20,7 @@ export async function renderDocx(snap: Snapshot, o: { mode: "student" | "teacher
   };
   const esc = (t: string) => t.replace(/\{/g, "{lb}");
   const blocksBefore = (pos: number | null) => (snap.blocks ?? []).filter((b) => b.beforePosition === pos);
-  const figs = student ? await figurasComBytes(snap.items.map((it) => it.questionId)) : new Map<string, { bytes: Buffer; width: number; height: number }[]>();
+  const figs = student ? await figurasComBytes(snap.items.filter((it) => it.itemId).map((it) => ({ itemId: it.itemId!, questionId: it.questionId, ocultar: it.ocultar }))) : new Map<string, { bytes: Buffer; width: number; height: number; latex?: boolean }[]>();
   const kids: Paragraph[] = [
     p(h.schoolName || "Escola", { bold: true, size: 28 }),
     ...(h.subtitle ? [p(h.subtitle)] : []),
@@ -33,7 +33,7 @@ export async function renderDocx(snap: Snapshot, o: { mode: "student" | "teacher
     if (student) {
       for (const b of blocksBefore(it.position)) kids.push(rich(b.text, { after: 140 }));
       kids.push(rich(`${i + 1}. ${it.rich?.statement ?? esc(it.statement ?? "")}  (${Number(it.points).toLocaleString("pt-BR")} pt)`, { after: 60 }));
-      for (const f of figs.get(it.questionId) ?? []) { const t = ajustar(f.width, f.height, 440, 330); kids.push(new Paragraph({ spacing: { after: 80 }, indent: { left: 360 }, children: [new ImageRun({ type: "png", data: f.bytes, transformation: { width: Math.round(t.w), height: Math.round(t.h) } })] })); }
+      for (const f of figs.get(it.itemId ?? "") ?? []) { const t = ajustar(f.width, f.height, 440, 330, f.latex ? 1 / 3 : 0.5); kids.push(new Paragraph({ spacing: { after: 80 }, indent: { left: 360 }, children: [new ImageRun({ type: "png", data: f.bytes, transformation: { width: Math.round(t.w), height: Math.round(t.h) } })] })); }
       (it.rich?.alternatives ?? it.alternatives).forEach((a) => kids.push(rich(`${a.key}) ${it.rich?.alternatives ? a.text : esc(a.text)}`, { indent: 360, after: 30 })));
       if (it.justify) { kids.push(p("Justifique sua resposta:", { size: 20, indent: 360, after: 40 })); for (let k = 0; k < 3; k++) kids.push(p("_".repeat(70), { indent: 360, after: 40 })); }
       kids.push(p("", { after: 120 }));

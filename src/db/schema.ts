@@ -256,6 +256,8 @@ export const assessments = pgTable("assessments", {
 
 /** Edições do professor numa questão desta prova (o banco não muda). Textos em marcação {b}{i}{u}. */
 export type ItemOverride = {
+  /** Ids de figuras do banco que o professor escondeu nesta prova. */
+  ocultarFiguras?: string[];
   statement?: string;
   /** Lista completa (2 a 5), com letras A, B, C… em ordem. */
   alternatives?: { key: string; text: string }[];
@@ -1157,6 +1159,10 @@ export const liveAnswers = pgTable("live_answers", {
 export const questionImages = pgTable("question_images", {
   id: id(),
   questionId: uuid("question_id").notNull().references(() => questions.id, { onDelete: "cascade" }),
+  /** Preenchido quando a figura (imagem enviada ou fórmula) pertence a uma questão de uma prova específica; vazio = figura do banco. */
+  assessmentItemId: uuid("assessment_item_id").references(() => assessmentItems.id, { onDelete: "cascade" }),
+  /** Fórmula em LaTeX que gerou a imagem (vazio = imagem enviada). */
+  latex: text("latex"),
   position: integer("position").notNull().default(0),
   mime: text("mime").notNull().default("image/png"),
   width: integer("width").notNull(),
