@@ -910,3 +910,11 @@ a.qchoice-card:hover { border-color: var(--color-brand); box-shadow: 0 14px 32px
 .wz-welcome-t { font-family: var(--font-display, inherit); font-size: 1.7rem; font-weight: 800; letter-spacing: -.02em; margin-top: 1rem; }
 .wz-welcome-s { color: var(--color-ink-soft); }
 @media (max-width: 640px) { .wz-pane { margin-left: 0; } .wz-bubble { max-width: 92%; } }
+
+/* Edição da questão no cartão */
+.qbox { border: 1px solid var(--color-line); border-radius: .75rem; background: var(--color-sheet); overflow: hidden; }
+.qbox-bar { display: flex; gap: .15rem; padding: .3rem .4rem; border-bottom: 1px solid var(--color-line); }
+.qedit { outline: none; padding: .6rem .75rem; white-space: pre-wrap; min-height: 1.6em; }
+.qedit:focus { background: #eef3ff; box-shadow: inset 0 0 0 2px #6F8DF5; }
+.qalt { border: 1px solid var(--color-line); border-radius: .6rem; background: var(--color-sheet); }
+.qalt-ok { border-color: #0f9d8a; }

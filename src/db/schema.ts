@@ -254,6 +254,20 @@ export const assessments = pgTable("assessments", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index("assessments_org_idx").on(t.orgId)]);
 
+/** Edições do professor numa questão desta prova (o banco não muda). Textos em marcação {b}{i}{u}. */
+export type ItemOverride = {
+  statement?: string;
+  /** Lista completa (2 a 5), com letras A, B, C… em ordem. */
+  alternatives?: { key: string; text: string }[];
+  /** Letra correta, quando o professor trocou o gabarito. */
+  answer?: string;
+  difficulty?: number;
+  /** Resolução comentada (só para o professor). */
+  resolution?: string;
+  /** Pede ao aluno que justifique a resposta (sai com linhas para escrever na prova). */
+  justify?: boolean;
+};
+
 export const assessmentItems = pgTable("assessment_items", {
   id: id(),
   assessmentId: uuid("assessment_id").notNull().references(() => assessments.id, { onDelete: "cascade" }),
@@ -265,7 +279,7 @@ export const assessmentItems = pgTable("assessment_items", {
   manual: boolean("manual").notNull().default(false),
   scopeAck: boolean("scope_ack").notNull().default(false),
   /** Edições do professor nesta prova (não alteram o banco de questões). Texto em marcação {b}{i}{u}. */
-  override: jsonb("override").$type<{ statement?: string; alternatives?: { key: string; text: string }[] } | null>(),
+  override: jsonb("override").$type<ItemOverride | null>(),
 }, (t) => [index("assessment_items_idx").on(t.assessmentId)]);
 
 export const assessmentHistory = pgTable("assessment_history", {

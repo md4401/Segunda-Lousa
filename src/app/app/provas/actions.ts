@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { and, eq, asc, desc, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { assessments, assessmentItems, assessmentHistory, applications, lessonLogs, materials, questions, type Scope } from "@/db/schema";
+import { assessments, assessmentItems, assessmentHistory, applications, lessonLogs, materials, questions, type Scope, type ItemOverride } from "@/db/schema";
 import { requireCtx } from "@/lib/session";
 import { loadAssessment, loadClass } from "@/lib/access";
 import {
@@ -19,6 +19,7 @@ import { extractTopics, extractExclusions, TOPICS } from "@/lib/taxonomy";
 import { checkIntegrity } from "@/lib/core/selection";
 import { parseAnswerKey } from "@/lib/core/answerkey";
 import { audit, track } from "@/lib/audit";
+import { normalizeMarkup } from "@/lib/core/richtext";
 import { todayISO } from "@/lib/format";
 import type { FormState } from "@/components/form";
 
@@ -194,7 +195,7 @@ export async function replaceItemAction(id: string, itemId: string, questionId: 
   if (checkIntegrity(toCandidate(q))) return; // só itens íntegros e liberados entram
   await touch(id, "Trocar item");
   await track("swap", ctx.user.id, ctx.org.id, { assessmentId: id });
-  await db.update(assessmentItems).set({ questionId, reason: explainReason(q as QRow, q.assessed.filter((s) => a.scope.willFall.includes(s))), pinned: false, manual: false, scopeAck: false }).where(eq(assessmentItems.id, itemId));
+  await db.update(assessmentItems).set({ questionId, override: null, reason: explainReason(q as QRow, q.assessed.filter((s) => a.scope.willFall.includes(s))), pinned: false, manual: false, scopeAck: false }).where(eq(assessmentItems.id, itemId));
   redirect(`/app/provas/${id}`);
 }
 
@@ -227,6 +228,49 @@ export async function addManualBackAction(id: string, questionId: string, back: 
   const r = await addManualAction(id, questionId);
   if ("error" in r) redirect(`${dest}?erro=${encodeURIComponent(r.error!)}`);
   redirect(dest);
+}
+
+export type EdicaoQuestao = { statement: string; alternatives: string[]; answerIndex: number; difficulty: number; points: number; justify: boolean; resolution: string };
+
+/** Salva a edição de uma questão só nesta prova: texto, alternativas (2 a 5), gabarito, dificuldade, pontos, justificativa e resolução. O banco não muda. */
+export async function saveQuestionAction(id: string, itemId: string, p: EdicaoQuestao): Promise<{ ok: true } | { ok: false; error: string }> {
+  const ctx = await requireCtx();
+  const a = await loadAssessment(ctx, id);
+  if (a.ownerId !== ctx.user.id && ctx.org.role !== "coordinator") return { ok: false, error: "Só quem criou a prova (ou a coordenação) pode editar." };
+  const [row] = await db.select({ item: assessmentItems, q: questions }).from(assessmentItems).innerJoin(questions, eq(questions.id, assessmentItems.questionId)).where(and(eq(assessmentItems.id, itemId), eq(assessmentItems.assessmentId, id))).limit(1);
+  if (!row) return { ok: false, error: "Questão não encontrada nesta prova." };
+  const esc = (t: string) => t.replace(/\{/g, "{lb}");
+  const statement = normalizeMarkup(String(p.statement ?? "").slice(0, 6000));
+  if (!statement.trim()) return { ok: false, error: "O enunciado não pode ficar vazio." };
+  const alts = (Array.isArray(p.alternatives) ? p.alternatives : []).map((t) => normalizeMarkup(String(t).slice(0, 2000)));
+  if (alts.length < 2 || alts.length > 5) return { ok: false, error: "A questão precisa ter de 2 a 5 alternativas." };
+  if (alts.some((t) => !t.trim())) return { ok: false, error: "Uma alternativa ficou vazia." };
+  const ai = Math.trunc(Number(p.answerIndex));
+  if (!(ai >= 0 && ai < alts.length)) return { ok: false, error: "Marque a alternativa correta." };
+  const difficulty = Math.trunc(Number(p.difficulty));
+  if (!(difficulty >= 1 && difficulty <= 5)) return { ok: false, error: "Dificuldade inválida." };
+  const points = Math.round(Number(p.points) * 100) / 100;
+  if (!(points >= 0 && points <= 1000)) return { ok: false, error: "Confira o valor da questão." };
+  const resolution = normalizeMarkup(String(p.resolution ?? "").slice(0, 6000));
+  const keys = alts.map((_, n) => "ABCDE"[n]);
+  const base = row.q.alternatives;
+  const altsMk = alts.map((text, n) => ({ key: keys[n], text }));
+  const altsSame = base.length === altsMk.length && base.every((b, n) => b.key === altsMk[n].key && normalizeMarkup(esc(b.text)) === altsMk[n].text);
+  const answer = keys[ai];
+  const override: ItemOverride = {
+    ...(statement !== normalizeMarkup(esc(row.q.statement ?? "")) ? { statement } : {}),
+    ...(altsSame ? {} : { alternatives: altsMk }),
+    ...(answer !== row.q.answer ? { answer } : {}),
+    ...(difficulty !== row.q.difficulty ? { difficulty } : {}),
+    ...(resolution.trim() ? { resolution } : {}),
+    ...(p.justify ? { justify: true } : {}),
+  };
+  const next = Object.keys(override).length ? override : null;
+  await touch(id, "Editar questão");
+  await db.update(assessmentItems).set({ override: next, points: String(points) }).where(eq(assessmentItems.id, itemId));
+  await audit(ctx.user.id, a.orgId, "assessment.question_edited", id, { itemId });
+  revalidatePath(`/app/provas/${id}`);
+  return { ok: true };
 }
 
 export async function pointsAction(id: string, _: FormState, fd: FormData): Promise<FormState> {

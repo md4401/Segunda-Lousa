@@ -4,7 +4,7 @@ import { and, eq, desc, inArray } from "drizzle-orm";
 import { createHash } from "node:crypto";
 import { db } from "@/db";
 import { responses, studentPresence, gradeItems, grades, gradeChanges, answerSheets, assessmentVersions, applications, questions } from "@/db/schema";
-import type { Snapshot } from "@/lib/assessments";
+import { gabaritoVigente, type Snapshot } from "@/lib/assessments";
 import { requireCtx } from "@/lib/session";
 import { loadApplication, classStudents } from "@/lib/access";
 import { applicationKey, scoreCell, applicationData } from "@/lib/correction";
@@ -182,8 +182,7 @@ export async function reprocessAnswerKeyAction(appId: string) {
   if (!ver) return;
   const snap = ver.snapshot as Snapshot;
   const ids = snap.items.map((i) => i.questionId);
-  const current = ids.length ? await db.select({ id: questions.id, answer: questions.answer }).from(questions).where(inArray(questions.id, ids)) : [];
-  const ans = new Map(current.map((c) => [c.id, c.answer]));
+  const ans = ids.length ? await gabaritoVigente(app.assessmentId, snap.items) : new Map<string, string | null>();
   const changed = snap.items.filter((i) => ans.get(i.questionId) && ans.get(i.questionId) !== i.answer);
   if (!changed.length) return;
   const [last] = await db.select().from(assessmentVersions).where(eq(assessmentVersions.assessmentId, app.assessmentId)).orderBy(desc(assessmentVersions.number)).limit(1);

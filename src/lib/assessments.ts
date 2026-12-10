@@ -1,7 +1,7 @@
 import "server-only";
 import { and, eq, inArray, asc, desc, ne, or, isNull } from "drizzle-orm";
 import { db } from "@/db";
-import { questions, assessments, assessmentItems, assessmentHistory, assessmentVersions, applications, type Scope, type OrgSettings } from "@/db/schema";
+import { questions, assessments, assessmentItems, assessmentHistory, assessmentVersions, applications, type Scope, type OrgSettings, type ItemOverride } from "@/db/schema";
 import { selectQuestions, scopeConflicts, evaluate, type Candidate, type SelectionResult } from "@/lib/core/selection";
 import { topicName, TOPIC_BY_SLUG, gradeLabel } from "@/lib/taxonomy";
 import { aiAvailable, aiEscolherQuestoes } from "@/lib/ai";
@@ -46,6 +46,26 @@ export async function getItems(assessmentId: string) {
     .orderBy(asc(assessmentItems.position));
 }
 export type ItemRow = Awaited<ReturnType<typeof getItems>>[number];
+
+/** Valores que valem nesta prova: o que o professor editou ou, se nada, o da questão do banco. */
+export function effective(item: { override: ItemOverride | null }, q: { answer: string | null; difficulty: number; alternatives: { key: string; text: string }[] }) {
+  const o = item.override;
+  return {
+    answer: o?.answer ?? q.answer,
+    difficulty: o?.difficulty ?? q.difficulty,
+    alternatives: o?.alternatives ? o.alternatives.map((a) => ({ key: a.key, text: plainOf(a.text) })) : q.alternatives,
+  };
+}
+
+/** Gabarito vigente de cada questão (por id da questão) para os itens do snapshot: edição da prova primeiro, depois o banco. */
+export async function gabaritoVigente(assessmentId: string, snapItems: { questionId: string; itemId?: string }[]) {
+  const rows = await getItems(assessmentId);
+  const byItem = new Map(rows.map((r) => [r.item.id, r]));
+  const byQ = new Map(rows.map((r) => [r.q.id, r]));
+  const out = new Map<string, string | null>();
+  for (const s of snapItems) { const r = (s.itemId && byItem.get(s.itemId)) || byQ.get(s.questionId); if (r) out.set(s.questionId, effective(r.item, r.q).answer); }
+  return out;
+}
 
 export function explainReason(q: QRow, matched: string[]) {
   const assessed = (matched.length ? matched : q.assessed).map(topicName).join(", ");
@@ -99,14 +119,14 @@ export async function pushHistory(assessmentId: string, label: string) {
   const items = await getItems(assessmentId);
   const snapshot = {
     title: a.title, scope: a.scope, totalPoints: a.totalPoints, durationMin: a.durationMin,
-    items: items.map((i) => ({ questionId: i.item.questionId, position: i.item.position, points: i.item.points, pinned: i.item.pinned, reason: i.item.reason, manual: i.item.manual, scopeAck: i.item.scopeAck })),
+    items: items.map((i) => ({ questionId: i.item.questionId, position: i.item.position, points: i.item.points, pinned: i.item.pinned, reason: i.item.reason, manual: i.item.manual, scopeAck: i.item.scopeAck, override: i.item.override ?? null })),
   };
   const rev = a.revision + 1;
   await db.insert(assessmentHistory).values({ assessmentId, revision: a.revision, snapshot, label });
   await db.update(assessments).set({ revision: rev, updatedAt: new Date() }).where(eq(assessments.id, assessmentId));
 }
 
-type HistSnapshot = { title: string; scope: Scope; totalPoints: string; durationMin: number; items: { questionId: string; position: number; points: string; pinned: boolean; reason: string | null; manual: boolean; scopeAck: boolean }[] };
+type HistSnapshot = { title: string; scope: Scope; totalPoints: string; durationMin: number; items: { questionId: string; position: number; points: string; pinned: boolean; reason: string | null; manual: boolean; scopeAck: boolean; override?: ItemOverride | null }[] };
 
 export async function restoreHistory(assessmentId: string, historyId: string) {
   const [h] = await db.select().from(assessmentHistory).where(and(eq(assessmentHistory.id, historyId), eq(assessmentHistory.assessmentId, assessmentId))).limit(1);
@@ -114,7 +134,7 @@ export async function restoreHistory(assessmentId: string, historyId: string) {
   await pushHistory(assessmentId, "Antes de restaurar");
   const s = h.snapshot as HistSnapshot;
   await db.delete(assessmentItems).where(eq(assessmentItems.assessmentId, assessmentId));
-  if (s.items.length) await db.insert(assessmentItems).values(s.items.map((i) => ({ assessmentId, questionId: i.questionId, position: i.position, points: i.points, pinned: i.pinned, reason: i.reason, manual: i.manual, scopeAck: i.scopeAck })));
+  if (s.items.length) await db.insert(assessmentItems).values(s.items.map((i) => ({ assessmentId, questionId: i.questionId, position: i.position, points: i.points, pinned: i.pinned, reason: i.reason, manual: i.manual, scopeAck: i.scopeAck, override: i.override ?? null })));
   await db.update(assessments).set({ title: s.title, scope: s.scope, totalPoints: s.totalPoints, durationMin: s.durationMin, updatedAt: new Date() }).where(eq(assessments.id, assessmentId));
   return true;
 }
@@ -196,10 +216,10 @@ export async function buildSnapshot(a: typeof assessments.$inferSelect, settings
     instructionsRich: a.layout?.instructions ?? null,
     blocks: (a.layout?.blocks ?? []).filter((b) => b.text.trim()).map((b) => ({ id: b.id, beforePosition: b.beforeItemId ? (items.find((x) => x.item.id === b.beforeItemId)?.item.position ?? null) : null, text: b.text })),
     items: items.map((i) => ({
-      position: i.item.position, questionId: i.q.id, points: i.item.points, title: i.q.title, statement: i.q.statement, alternatives: i.q.alternatives,
-      answer: i.q.answer, institution: i.q.institution, exam: i.q.exam, year: i.q.year, booklet: i.q.booklet, number: i.q.number, page: i.q.page, sourceUrl: i.q.sourceUrl,
+      position: i.item.position, questionId: i.q.id, points: i.item.points, title: i.q.title, statement: i.q.statement, alternatives: effective(i.item, i.q).alternatives,
+      answer: effective(i.item, i.q).answer, resolution: i.item.override?.resolution ?? null, justify: !!i.item.override?.justify, institution: i.q.institution, exam: i.q.exam, year: i.q.year, booklet: i.q.booklet, number: i.q.number, page: i.q.page, sourceUrl: i.q.sourceUrl,
       itemId: i.item.id, rich: i.item.override ? { statement: i.item.override.statement ?? null, alternatives: i.item.override.alternatives ?? null } : null,
-      assessed: i.q.assessed, prerequisites: i.q.prerequisites, difficulty: i.q.difficulty, estSeconds: i.q.estSeconds, reason: i.item.reason, stimulusId: i.q.stimulusId,
+      assessed: i.q.assessed, prerequisites: i.q.prerequisites, difficulty: effective(i.item, i.q).difficulty, estSeconds: i.q.estSeconds, reason: i.item.reason, stimulusId: i.q.stimulusId,
     })),
   };
 }

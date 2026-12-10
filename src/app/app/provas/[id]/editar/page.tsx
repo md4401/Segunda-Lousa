@@ -21,7 +21,7 @@ export default async function Editar({ params, searchParams }: { params: Promise
     figs: (figMap.get(r.q.id) ?? []).map((f) => f.id),
     itemId: r.item.id, number: i + 1, points: Number(r.item.points).toLocaleString("pt-BR"),
     statement: r.item.override?.statement ?? esc(r.q.statement ?? ""),
-    alternatives: r.q.alternatives.map((alt) => ({ key: alt.key, text: r.item.override?.alternatives?.find((x) => x.key === alt.key)?.text ?? esc(alt.text) })),
+    alternatives: r.item.override?.alternatives ? r.item.override.alternatives.map((alt) => ({ key: alt.key, text: alt.text })) : r.q.alternatives.map((alt) => ({ key: alt.key, text: esc(alt.text) })),
     origStatement: esc(r.q.statement ?? ""), origAlternatives: r.q.alternatives.map((alt) => ({ key: alt.key, text: esc(alt.text) })),
     edited: !!r.item.override, ia: r.q.origin === "ia" ? { answer: r.q.answer ?? "" } : null, tema: r.q.tema ?? null,
   }));

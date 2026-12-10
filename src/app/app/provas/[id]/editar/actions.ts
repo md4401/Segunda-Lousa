@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { eq, and } from "drizzle-orm";
 import { db } from "@/db";
-import { assessments, assessmentItems, questions } from "@/db/schema";
+import { assessments, assessmentItems, questions, type ItemOverride } from "@/db/schema";
 import { searchNormOf } from "@/lib/core/search";
 import { evenPoints } from "@/lib/assessments";
 import { gerarQuestoesIA } from "@/lib/montar";
@@ -42,12 +42,17 @@ export async function saveExamEditsAction(assessmentId: string, p: EditPayload):
     }
     if (it.alternatives) {
       const orig = r.q.alternatives;
-      if (it.alternatives.length !== orig.length || it.alternatives.some((x, i) => x.key !== orig[i].key)) return { ok: false, error: "As letras das alternativas não podem mudar." };
+      const shape = r.item.override?.alternatives ?? orig; // a forma vigente (a edição da questão pode ter mudado a quantidade)
+      if (it.alternatives.length !== shape.length || it.alternatives.some((x, i) => x.key !== shape[i].key)) return { ok: false, error: "As letras das alternativas não podem mudar." };
       const mk = it.alternatives.map((x) => ({ key: x.key, text: normalizeMarkup(String(x.text).slice(0, 2000)) }));
       if (mk.some((x) => !x.text.trim())) return { ok: false, error: "Uma alternativa ficou vazia." };
-      if (mk.some((x, i) => x.text !== normalizeMarkup(esc(orig[i].text)))) alternatives = mk;
+      if (mk.length !== orig.length || mk.some((x, i) => x.text !== normalizeMarkup(esc(orig[i].text)))) alternatives = mk;
     }
-    const override = statement || alternatives ? { ...(statement ? { statement } : {}), ...(alternatives ? { alternatives: alternatives } : {}) } : null;
+    // preserva o que a edição da questão guardou (gabarito, dificuldade, resolução, justificativa)
+    const { statement: _s, alternatives: _a, ...extras } = r.item.override ?? {};
+    const merged: ItemOverride = { ...(statement ? { statement } : {}), ...(alternatives ? { alternatives } : {}), ...extras };
+    if (merged.answer && alternatives === undefined && it.alternatives && it.alternatives.length <= "ABCDE".indexOf(merged.answer)) delete merged.answer;
+    const override = Object.keys(merged).length ? merged : null;
     // alternativas editadas guardam todas as letras (as não editadas entram com o texto original)
     if (override && alternatives == null && false) { /* mantido por clareza */ }
     const before = JSON.stringify(r.item.override ?? null);

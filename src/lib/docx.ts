@@ -1,4 +1,5 @@
 import "server-only";
+import { plain as plainOf } from "@/lib/core/richtext";
 import { Document, Packer, Paragraph, TextRun, ImageRun, Footer, AlignmentType, PageNumber } from "docx";
 import { figurasComBytes, ajustar } from "@/lib/figuras";
 import type { Snapshot } from "@/lib/assessments";
@@ -34,9 +35,11 @@ export async function renderDocx(snap: Snapshot, o: { mode: "student" | "teacher
       kids.push(rich(`${i + 1}. ${it.rich?.statement ?? esc(it.statement ?? "")}  (${Number(it.points).toLocaleString("pt-BR")} pt)`, { after: 60 }));
       for (const f of figs.get(it.questionId) ?? []) { const t = ajustar(f.width, f.height, 440, 330); kids.push(new Paragraph({ spacing: { after: 80 }, indent: { left: 360 }, children: [new ImageRun({ type: "png", data: f.bytes, transformation: { width: Math.round(t.w), height: Math.round(t.h) } })] })); }
       (it.rich?.alternatives ?? it.alternatives).forEach((a) => kids.push(rich(`${a.key}) ${it.rich?.alternatives ? a.text : esc(a.text)}`, { indent: 360, after: 30 })));
+      if (it.justify) { kids.push(p("Justifique sua resposta:", { size: 20, indent: 360, after: 40 })); for (let k = 0; k < 3; k++) kids.push(p("_".repeat(70), { indent: 360, after: 40 })); }
       kids.push(p("", { after: 120 }));
     } else {
       kids.push(p(`${i + 1}. Resposta: ${it.answer} · ${Number(it.points).toLocaleString("pt-BR")} pt · ${it.institution === "Segunda Lousa" ? "Banco autoral Segunda Lousa" : `${it.institution} ${it.exam} ${it.year}`}`, { bold: true, after: 20 }));
+      if (it.resolution) kids.push(p(`Resolução: ${plainOf(it.resolution)}`, { size: 18, indent: 240, after: 60 }));
       kids.push(p(`Conteúdos: ${it.assessed.map(topicName).join(", ")}. Dificuldade ${it.difficulty}/5 (estimada).`, { size: 18, indent: 240, after: 120 }));
     }
   });
