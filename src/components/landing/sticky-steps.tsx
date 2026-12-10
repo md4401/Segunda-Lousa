@@ -44,7 +44,7 @@ export function StickySteps() {
     return () => io.disconnect();
   }, []);
   return (
-    <div className="grid gap-10 md:grid-cols-2 md:gap-16">
+    <div className="grid gap-6 md:grid-cols-2 md:gap-16">
       <div className="hidden md:block">
         <div className="sticky top-28">
           <div className="glass glass-strong p-6">
@@ -53,7 +53,7 @@ export function StickySteps() {
           </div>
         </div>
       </div>
-      <ol className="space-y-8 md:space-y-0">
+      <ol className="space-y-5 md:space-y-0">
         {STEPS.map((s, i) => (
           <li key={s.title} ref={(el) => { refs.current[i] = el; }} data-i={i} className="md:flex md:min-h-[62vh] md:items-center">
             <div className={`border-l-4 border-transparent pl-5 transition-colors duration-500 ${i === active ? "md:border-brand" : "md:border-line"}`}>

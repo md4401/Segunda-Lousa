@@ -71,8 +71,8 @@ export default function Home() {
       </section>
 
       {/* ANTES E DEPOIS */}
-      <section aria-labelledby="diferenca" className="mx-auto mt-16 md:mt-28 max-w-5xl 2xl:max-w-7xl px-4">
-        <h2 id="diferenca" className="reveal display text-center text-4xl md:text-5xl">A diferença na <span className="text-brand">rotina</span></h2>
+      <section aria-labelledby="diferenca" className="mx-auto mt-10 md:mt-28 max-w-5xl 2xl:max-w-7xl px-4">
+        <h2 id="diferenca" className="reveal display text-center text-3xl md:text-5xl">A diferença na <span className="text-brand">rotina</span></h2>
         <div className="mt-10 grid gap-5 md:grid-cols-2">
           <div className="reveal glass hidden p-7 md:block">
             <p className="flex items-center gap-3 font-bold"><span aria-hidden className="grid h-8 w-8 place-items-center rounded-lg bg-[#FDECEA] text-[#C0392B]">✕</span>Sem a Segunda Lousa</p>
@@ -90,7 +90,7 @@ export default function Home() {
       </section>
 
       {/* NÚMEROS — só fatos do produto */}
-      <section aria-label="Em números" className="mx-auto mt-16 hidden max-w-5xl 2xl:max-w-7xl px-4 md:block">
+      <section aria-label="Em números" className="mx-auto mt-10 hidden max-w-5xl 2xl:max-w-7xl px-4 md:block">
         <dl className="glass grid grid-cols-2 gap-px overflow-hidden md:grid-cols-4">
           {[["R$ 0", "para começar, sem cartão"], ["0", "alunos cadastrados para a primeira prova"], ["A e B", "duas versões da prova, cada uma com seu gabarito"], ["1 foto", "por cartão-resposta corrigido"]].map(([n, l]) => (
             <div key={n} className="reveal bg-white/50 p-6 text-center">
@@ -101,19 +101,19 @@ export default function Home() {
       </section>
 
       {/* COMO FUNCIONA — sticky + scroll linked */}
-      <section id="como-funciona" className="mx-auto mt-16 md:mt-28 max-w-6xl 2xl:max-w-[88rem] scroll-mt-16 md:mt-28 px-4">
-        <div className="reveal mb-10 max-w-2xl">
+      <section id="como-funciona" className="mx-auto mt-10 md:mt-28 max-w-6xl 2xl:max-w-[88rem] scroll-mt-16 md:mt-28 px-4">
+        <div className="reveal mb-6 md:mb-10 max-w-2xl">
           <p className="mono text-sm text-brand">Como funciona</p>
-          <h2 className="display mt-2 text-4xl md:text-5xl">Do conteúdo da aula ao gabarito, em quatro passos.</h2>
+          <h2 className="display mt-2 text-3xl md:text-5xl">Do conteúdo da aula ao gabarito, em quatro passos.</h2>
         </div>
         <StickySteps />
       </section>
 
       {/* DIA A DIA — o que mais existe além da prova */}
-      <section id="dia-a-dia" className="mx-auto mt-16 md:mt-28 max-w-6xl 2xl:max-w-[88rem] scroll-mt-16 md:mt-28 px-4">
-        <div className="reveal mb-10 max-w-2xl">
+      <section id="dia-a-dia" className="mx-auto mt-10 md:mt-28 max-w-6xl 2xl:max-w-[88rem] scroll-mt-16 md:mt-28 px-4">
+        <div className="reveal mb-6 md:mb-10 max-w-2xl">
           <p className="mono text-sm text-brand">Além da prova</p>
-          <h2 className="display mt-2 text-4xl md:text-5xl">A rotina inteira do professor, num só lugar.</h2>
+          <h2 className="display mt-2 text-3xl md:text-5xl">A rotina inteira do professor, num só lugar.</h2>
         </div>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {[
@@ -133,20 +133,20 @@ export default function Home() {
       </section>
 
       {/* RECURSOS — abas */}
-      <section id="recursos" className="mx-auto mt-16 md:mt-28 max-w-6xl 2xl:max-w-[88rem] scroll-mt-16 md:mt-28 px-4">
-        <div className="reveal mx-auto mb-10 max-w-2xl text-center">
+      <section id="recursos" className="mx-auto mt-10 md:mt-28 max-w-6xl 2xl:max-w-[88rem] scroll-mt-16 md:mt-28 px-4">
+        <div className="reveal mx-auto mb-6 md:mb-10 max-w-2xl text-center">
           <p className="mono text-sm text-brand">Recursos</p>
-          <h2 className="display mt-2 text-4xl md:text-5xl">Tudo o que você precisa, <span className="text-brand">num só lugar</span></h2>
+          <h2 className="display mt-2 text-3xl md:text-5xl">Tudo o que você precisa, <span className="text-brand">num só lugar</span></h2>
           <p className="mt-3 text-ink-soft">Da primeira questão ao gabarito, e da correção à próxima aula.</p>
         </div>
         <FeatureTabs />
       </section>
 
       {/* DISCIPLINAS */}
-      <section id="disciplinas" aria-labelledby="disc-h" className="mx-auto mt-16 md:mt-28 max-w-6xl 2xl:max-w-[88rem] scroll-mt-16 md:mt-28 px-4">
-        <div className="reveal mx-auto mb-10 max-w-2xl text-center">
+      <section id="disciplinas" aria-labelledby="disc-h" className="hidden md:block mx-auto mt-10 md:mt-28 max-w-6xl 2xl:max-w-[88rem] scroll-mt-16 md:mt-28 px-4">
+        <div className="reveal mx-auto mb-6 md:mb-10 max-w-2xl text-center">
           <p className="mono text-sm text-brand">Disciplinas</p>
-          <h2 id="disc-h" className="display mt-2 text-4xl md:text-5xl">Do 6º ano ao Ensino Médio, <span className="text-brand">a sua área</span></h2>
+          <h2 id="disc-h" className="display mt-2 text-3xl md:text-5xl">Do 6º ano ao Ensino Médio, <span className="text-brand">a sua área</span></h2>
           <p className="mt-3 hidden text-ink-soft sm:block">A busca organiza o acervo por tema. Estes são alguns dos assuntos que você encontra.</p>
         </div>
         <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
@@ -170,15 +170,15 @@ export default function Home() {
       </section>
 
       {/* CONFIANÇA — parallax em vidro escuro */}
-      <section aria-labelledby="confianca" className="relative mx-3 mt-16 md:mt-24 overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#0B1E52] via-[#122C7A] to-[#1F4FE0] py-14 text-white md:mx-6 md:py-24">
+      <section aria-labelledby="confianca" className="relative mx-3 mt-10 md:mt-24 overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#0B1E52] via-[#122C7A] to-[#1F4FE0] py-10 text-white md:mx-6 md:py-24">
         <div aria-hidden className="pointer-events-none absolute inset-0">
           <div data-parallax="0.3" className="absolute -left-10 top-10 grid grid-cols-6 gap-4 opacity-25">{Array.from({ length: 24 }, (_, k) => <span key={k} className="h-6 w-6 rounded-full border-2 border-white/80" style={{ background: k % 7 === 2 ? "#fff" : "transparent" }} />)}</div>
           <div data-parallax="-0.2" className="absolute -bottom-20 right-0 h-96 w-96 rounded-full bg-[radial-gradient(circle,#5B8CFF_0%,transparent_65%)] opacity-70" />
         </div>
         <div className="relative mx-auto max-w-6xl 2xl:max-w-[88rem] px-4">
           <p className="reveal mono text-sm text-[#BFD3FF]">Procedência</p>
-          <h2 id="confianca" className="reveal display mt-3 max-w-3xl text-4xl leading-tight md:text-6xl">A IA ajuda. Quem decide é você.</h2>
-          <div className="mt-12 grid gap-5 md:grid-cols-3">
+          <h2 id="confianca" className="reveal display mt-3 max-w-3xl text-3xl leading-tight md:text-6xl">A IA ajuda. Quem decide é você.</h2>
+          <div className="mt-8 grid gap-4 md:mt-12 md:gap-5 md:grid-cols-3">
             {[
               ["Origem verificável", "Banca, edição, caderno, número e página de cada item, com o gabarito oficial da versão aplicada. Questões criadas pela GizIA, só com a sua permissão, vêm marcadas."],
               ["Direito de uso por item", "Cada questão tem um estado: em curadoria, só referência, liberada, em revisão ou bloqueada. Só as liberadas entram na prova."],
@@ -194,12 +194,12 @@ export default function Home() {
       </section>
 
       {/* PLANOS — preço em vidro */}
-      <section id="planos" aria-labelledby="planos-h" className="relative mt-16 md:mt-28 scroll-mt-16 md:mt-28 overflow-hidden px-4">
+      <section id="planos" aria-labelledby="planos-h" className="relative mt-10 md:mt-28 scroll-mt-16 md:mt-28 overflow-hidden px-4">
         <div aria-hidden className="pointer-events-none absolute left-1/2 top-24 -z-10 h-[30rem] w-[60rem] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse,#C5D7FF_0%,transparent_65%)]" />
         <div className="mx-auto max-w-6xl 2xl:max-w-[88rem]">
-          <div className="reveal mx-auto mb-12 max-w-2xl text-center">
+          <div className="reveal mx-auto mb-8 md:mb-12 max-w-2xl text-center">
             <p className="mono text-sm text-brand">Planos</p>
-            <h2 id="planos-h" className="display mt-2 text-4xl md:text-5xl">Comece grátis. Cresça quando a rotina pedir.</h2>
+            <h2 id="planos-h" className="display mt-2 text-3xl md:text-5xl">Comece grátis. Cresça quando a rotina pedir.</h2>
             <p className="mt-3 text-ink-soft">Valores em fase de validação com professores.</p>
           </div>
           <div className="mx-auto grid max-w-4xl items-stretch gap-5 md:grid-cols-2">
@@ -207,7 +207,7 @@ export default function Home() {
               const p = PLANS[id];
               const featured = id === "teacher";
               return (
-                <article key={id} aria-labelledby={`plan-${id}`} className={`reveal glass hover-lift relative flex flex-col p-7 ${featured ? "glass-strong ring-2 ring-brand/70 md:-translate-y-3" : ""}`} style={{ ["--d" as string]: `${i * 90}ms` }}>
+                <article key={id} aria-labelledby={`plan-${id}`} className={`reveal glass hover-lift relative flex flex-col p-5 md:p-7 ${featured ? "glass-strong ring-2 ring-brand/70 md:-translate-y-3" : ""}`} style={{ ["--d" as string]: `${i * 90}ms` }}>
                   {featured && <span className="absolute -top-3 left-7 rounded-full bg-brand px-3 py-1 text-xs font-bold text-white shadow">Para quem tem várias turmas</span>}
                   <h3 id={`plan-${id}`} className="display text-2xl">{p.name}</h3>
                   <p className="mt-1 text-sm text-ink-soft">{p.blurb}</p>
@@ -219,9 +219,9 @@ export default function Home() {
                     <li className="flex items-center gap-2"><Check /><span>{p.assemblies >= 10000 ? "Montagens conforme contrato" : `${p.assemblies} montagens por ciclo`}</span>
                       <Tooltip text="Conta na primeira gravação de uma prova nova com pelo menos uma questão. Revisar, trocar ou exportar a mesma prova não consome outra."><button type="button" className="grid h-5 w-5 place-items-center rounded-full border border-line text-[11px] font-bold text-ink-soft hover:border-brand hover:text-brand" aria-label="O que é uma montagem assistida">?</button></Tooltip></li>
                     <li className="flex items-center gap-2"><Check /><span>{p.classes >= 10000 ? "Turmas conforme contrato" : `${p.classes} turma${p.classes > 1 ? "s" : ""} ativa${p.classes > 1 ? "s" : ""}`}</span></li>
-                    <li className="flex items-center gap-2"><Check /><span>{p.cards >= 100000 ? "Correção de cartões em volume" : `${p.cards} cartões corrigidos por ciclo`}</span></li>
+                    <li className="hidden items-center gap-2 md:flex"><Check /><span>{p.cards >= 100000 ? "Correção de cartões em volume" : `${p.cards} cartões corrigidos por ciclo`}</span></li>
                     <li className="flex items-center gap-2"><Check /><span>PDF do aluno, gabarito e notas</span></li>
-                    <li className={`flex items-center gap-2 ${p.features.word ? "" : "text-ink-soft"}`}>{p.features.word ? <Check /> : <Dash />}<span>Word, segunda chamada e correção por foto</span></li>
+                    <li className={`hidden items-center gap-2 md:flex ${p.features.word ? "" : "text-ink-soft"}`}>{p.features.word ? <Check /> : <Dash />}<span>Word, segunda chamada e correção por foto</span></li>
                   </ul>
                   <div className="mt-7">
                     <Link className={`btn w-full ${featured ? "" : "btn-glass"}`} href="/criar-conta">{id === "free" ? "Começar grátis" : "Assinar o Professor"}</Link>
@@ -234,11 +234,11 @@ export default function Home() {
       </section>
 
       {/* FAQ */}
-      <section id="duvidas" aria-labelledby="faq" className="scroll-mt-16 md:mt-28 mx-auto mt-16 md:mt-28 max-w-3xl px-4">
-        <h2 id="faq" className="reveal display mb-8 text-center text-4xl">Perguntas frequentes</h2>
+      <section id="duvidas" aria-labelledby="faq" className="scroll-mt-16 md:mt-28 mx-auto mt-10 md:mt-28 max-w-3xl px-4">
+        <h2 id="faq" className="reveal display mb-6 text-center text-3xl md:mb-8 md:text-4xl">Perguntas frequentes</h2>
         <div className="space-y-3">
-          {FAQ.map(([q, a]) => (
-            <details key={q} className="reveal glass group p-5 [&_summary::-webkit-details-marker]:hidden">
+          {FAQ.map(([q, a], i) => (
+            <details key={q} className={`reveal glass group p-4 md:p-5 [&_summary::-webkit-details-marker]:hidden ${i >= 4 ? "hidden md:block" : ""}`}>
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-lg font-semibold">
                 {q}
                 <span aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand-tint text-brand transition-transform duration-300 group-open:rotate-45">+</span>
@@ -249,10 +249,10 @@ export default function Home() {
       </section>
 
       {/* CTA final */}
-      <section className="mx-auto mt-16 md:mt-28 max-w-6xl 2xl:max-w-[88rem] px-4">
-        <div className="reveal relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#0B1E52] via-[#1F4FE0] to-[#7BA6FF] p-8 text-center text-white shadow-2xl md:p-16">
+      <section className="mx-auto mt-10 md:mt-28 max-w-6xl 2xl:max-w-[88rem] px-4">
+        <div className="reveal relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#0B1E52] via-[#1F4FE0] to-[#7BA6FF] p-6 text-center text-white shadow-2xl md:p-16">
           <div aria-hidden className="absolute -right-10 -top-10 flex gap-3 opacity-40">{["A", "B", "C", "D", "E"].map((L) => <span key={L} className="bubble" data-on={L === "C"}>{L}</span>)}</div>
-          <h2 className="display relative mx-auto max-w-2xl text-4xl md:text-5xl">Sua próxima prova pode ficar pronta hoje.</h2>
+          <h2 className="display relative mx-auto max-w-2xl text-3xl md:text-5xl">Sua próxima prova pode ficar pronta hoje.</h2>
           <p className="relative mx-auto mt-3 max-w-xl text-lg text-white/85">Crie a conta, informe a turma e diga o que ensinou. O primeiro rascunho chega explicado, questão por questão.</p>
           <div className="relative mt-8 flex flex-wrap justify-center gap-3">
             <Link className="inline-flex items-center justify-center rounded-xl bg-white px-7 py-3.5 text-lg font-bold text-brand-dark no-underline shadow-lg transition-transform hover:-translate-y-0.5" href="/criar-conta">Criar prova grátis →</Link>
@@ -268,7 +268,7 @@ export default function Home() {
 function HeroMockup() {
   const qs = ["Equações do 2º grau", "Equações do 2º grau", "Porcentagem"];
   return (
-    <figure className="reveal relative mx-auto w-full max-w-[34rem] 2xl:max-w-[44rem] pb-8 pt-2" style={{ ["--d" as string]: "200ms" }}>
+    <figure className="reveal relative mx-auto hidden w-full md:block max-w-[34rem] 2xl:max-w-[44rem] pb-8 pt-2" style={{ ["--d" as string]: "200ms" }}>
       <div className="relative rounded-[2rem] bg-brand-tint/80 p-5 pb-10 pt-6 ring-1 ring-line sm:p-8 sm:pb-14 [background-image:radial-gradient(#C9D6F2_1px,transparent_1px)] [background-size:22px_22px]">
         <div className="ml-auto w-[78%] rounded-md bg-white p-4 shadow-xl sm:p-5" style={{ fontFamily: "Georgia, serif" }}>
           <p className="text-center text-[8px] uppercase tracking-wider text-ink-soft">Demonstração · exemplo de diagramação</p>
