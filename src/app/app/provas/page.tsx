@@ -56,7 +56,7 @@ export default async function Provas({ searchParams }: { searchParams: Promise<{
               {list.map(({ a, cname }) => { const c = cnt.get(a.id); return (
                 <tr key={a.id}><td><Link href={`/app/provas/${a.id}`}>{a.title}</Link></td><td>{cname ?? "—"}</td>
                   <td>{c ? <>{c.n} · <span className="hint">{fmtNum(Number(c.pts))} pts</span></> : <span className="hint">vazia</span>}</td>
-                  <td><span className={`badge ${a.status === "applied" ? "" : "badge-gray"}`}>{a.status === "applied" ? "Aplicada" : "Rascunho"}</span>{a.parentId && <span className="badge badge-amber ml-1">2ª chamada</span>}</td><td>{fmtDateTime(a.updatedAt)}</td>
+                  <td><span className={`badge ${a.status === "applied" ? "" : "badge-gray"}`}>{a.status === "applied" ? "Aplicada" : "Rascunho"}</span>{a.parentId && <span className="badge badge-amber ml-1">2ª chamada</span>}{a.layout?.adaptation && <span className="badge badge-amber ml-1">Adaptada</span>}</td><td>{fmtDateTime(a.updatedAt)}</td>
                   <td className="whitespace-nowrap text-right"><form action={duplicateAssessmentAction.bind(null, a.id)}><button className="link-btn" type="submit" title="Cria um rascunho igual a esta prova">Duplicar</button></form></td></tr>); })}
             </tbody></table></div>)}
         </>)}

@@ -2,7 +2,7 @@
 import { useEffect, useRef } from "react";
 
 /** Modal acessível sobre <dialog> nativo: foco preso, Esc fecha, clique fora fecha. */
-export function Modal({ open, onClose, title, children, solid }: { open: boolean; onClose: () => void; title: string; children: React.ReactNode; solid?: boolean }) {
+export function Modal({ open, onClose, title, children, solid, wide }: { open: boolean; onClose: () => void; title: string; children: React.ReactNode; solid?: boolean; wide?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = ref.current;
@@ -11,7 +11,7 @@ export function Modal({ open, onClose, title, children, solid }: { open: boolean
     if (!open && d.open) d.close();
   }, [open]);
   return (
-    <dialog ref={ref} className="modal" aria-labelledby="modal-title" onClose={onClose} onClick={(e) => { if (e.target === ref.current) onClose(); }}>
+    <dialog ref={ref} className={`modal${wide ? " modal-wide" : ""}`} aria-labelledby="modal-title" onClose={onClose} onClick={(e) => { if (e.target === ref.current) onClose(); }}>
       <div className={`modal-panel glass glass-strong p-6${solid ? " modal-solid" : ""}`}>
         <div className="mb-3 flex items-start justify-between gap-4">
           <h2 id="modal-title" className="text-2xl">{title}</h2>

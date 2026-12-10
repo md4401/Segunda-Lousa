@@ -146,3 +146,63 @@ test("Editar questão no cartão: texto, alternativas, gabarito, dificuldade, po
   const r2 = await t.request.get(`/api/export/prova?id=${id}&rascunho=1&tipo=professor`);
   expect(r2.status()).toBe(200);
 });
+
+test.describe("Adaptar (IA falsa)", () => {
+  test.skip(!process.env.E2E_AI_MOCK, "defina E2E_AI_MOCK=1 com o servidor falso de IA");
+
+  test("Adaptar sem alunos específicos: 1 versão padrão vira uma cópia adaptada; a original não muda", async ({ page: t }) => {
+    test.setTimeout(150_000);
+    await signup(t);
+    const id = await novaProva(t);
+    const orig = (await sql`select i.override, q.statement from assessment_items i join questions q on q.id = i.question_id where i.assessment_id = ${id} order by i.position limit 1`)[0];
+    await t.goto(`/app/provas/${id}`);
+    await t.getByTestId("adaptar").click();
+    const dlg = t.getByRole("dialog", { name: "Adaptar prova" });
+    await expect(dlg.getByText("Documentos sobre os alunos")).toBeVisible();
+    await expect(dlg.getByText(/descartamos em seguida/)).toBeVisible();
+    await dlg.getByRole("button", { name: /Ver o que cada aluno precisa/ }).click();
+    await expect(dlg.getByText("1 versão(ões) sugerida(s)")).toBeVisible();
+    await expect(dlg.getByText("Comando em destaque")).toBeVisible();
+    await dlg.getByRole("button", { name: /Continuar com 1 versão/ }).click();
+    await expect(dlg.getByText("Como cada versão vai chegar")).toBeVisible();
+    await dlg.getByLabel(/Letra ampliada/).check();
+    await dlg.getByRole("button", { name: "Gerar 1 versão(ões)" }).click();
+    await expect(dlg.getByText("1 versão(ões) criada(s)")).toBeVisible({ timeout: 90_000 });
+    const nova = (await sql`select a.id, a.title, a.layout from assessments a where a.layout->'adaptation'->>'de' = ${id}`);
+    expect(nova).toHaveLength(1);
+    expect(nova[0].layout.adaptation.bigFont).toBe(true);
+    expect(nova[0].layout.adaptation.tags).toContain("Comando em destaque");
+    const its = await sql`select override from assessment_items where assessment_id = ${nova[0].id} order by position`;
+    expect(its.length).toBeGreaterThan(0);
+    expect(its.every((x) => x.override.statement.startsWith("{b}Adaptado:{/b}"))).toBe(true);
+    // original intacta
+    const dep = (await sql`select i.override from assessment_items i where i.assessment_id = ${id} order by i.position limit 1`)[0];
+    expect(dep.override).toEqual(orig.override);
+    // a cópia abre com selo "Adaptada" e o PDF usa letra ampliada
+    await t.goto(`/app/provas/${nova[0].id}`);
+    await expect(t.getByText("Adaptada").first()).toBeVisible();
+    const r = await t.request.get(`/api/export/prova?id=${nova[0].id}&rascunho=1&tipo=aluno`);
+    expect(r.status()).toBe(200);
+  });
+
+  test("Adaptar contando sobre os alunos: a GizIA sugere 2 versões e o professor pode ajustar", async ({ page: t }) => {
+    test.setTimeout(150_000);
+    await signup(t);
+    const id = await novaProva(t);
+    await t.goto(`/app/provas/${id}`);
+    await t.getByTestId("adaptar").click();
+    const dlg = t.getByRole("dialog", { name: "Adaptar prova" });
+    await dlg.getByLabel("Conte sobre os alunos").fill("Um aluno se perde em textos longos; outro lê devagar.");
+    await dlg.getByRole("button", { name: /Ver o que cada aluno precisa/ }).click();
+    await expect(dlg.getByText("2 versão(ões) sugerida(s)")).toBeVisible({ timeout: 60_000 });
+    await dlg.getByRole("button", { name: "Remover Texto em blocos" }).click();
+    await dlg.getByRole("checkbox", { name: /Versão 2/ }).uncheck();
+    await dlg.getByRole("button", { name: /Continuar com 1 versão/ }).click();
+    await dlg.getByRole("button", { name: "Gerar 1 versão(ões)" }).click();
+    await expect(dlg.getByText("1 versão(ões) criada(s)")).toBeVisible({ timeout: 90_000 });
+    const nova = await sql`select a.layout from assessments a where a.layout->'adaptation'->>'de' = ${id}`;
+    expect(nova).toHaveLength(1);
+    expect(nova[0].layout.adaptation.tags).not.toContain("Texto em blocos");
+    expect(nova[0].layout.adaptation.tags).toContain("Comando em destaque");
+  });
+});

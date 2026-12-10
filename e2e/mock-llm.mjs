@@ -10,6 +10,13 @@ http.createServer((req, res) => {
     if (anexo) out = JSON.stringify({ acao: "responder", texto: `Li o anexo: ${anexo[1].trim().slice(0, 60)}` });
     else if (usr.includes("Devolva só um JSON array com até 15")) out = '["machado","bentinho","capitu","realismo","ironia"]';
     else if (usr.includes("Escolha as ")) { const ids = [...usr.matchAll(/#([0-9a-f]{8}) \|/g)].map((m) => "#" + m[1]); out = JSON.stringify({ ids: ids.slice(-4).reverse() }); }
+    else if (usr.includes("Proponha de 1 a 4 versões")) out = JSON.stringify({ versoes: [
+      { para: "leitura em blocos curtos", tags: ["Texto em blocos", "Comando em destaque"], pedidos: [] },
+      { para: "apoio de vocabulário", tags: ["Linguagem simples", "Apoio de vocabulário"], pedidos: ["usar exemplos do dia a dia"] }] });
+    else if (usr.includes("Adapte as questões abaixo")) {
+      const linhas = usr.split("Questões (uma por linha, JSON):\n")[1].split("\nDevolva JSON")[0].split("\n").map((l) => JSON.parse(l));
+      out = JSON.stringify({ questoes: linhas.map((q) => ({ n: q.n, enunciado: "{b}Adaptado:{/b} " + q.enunciado.replace(/[{}]/g, ""), alternativas: q.alternativas.map((a) => a.replace(/[{}]/g, "")) })) });
+    }
     else if (usr.includes("Copie fielmente cada questão")) out = JSON.stringify({ questoes: [
       { enunciado: "Quanto é 2 + 3?", alternativas: ["4", "5", "6", "7"], gabarito: "B" },
       { enunciado: "Qual é o dobro de 8?", alternativas: ["12", "14", "16", "18"], gabarito: null }], ignoradas: 1 });
