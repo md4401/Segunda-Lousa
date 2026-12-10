@@ -10,6 +10,7 @@ import { aiAvailable, aiSugerirVersoes, aiAdaptarQuestoes, type QuestaoParaAdapt
 import { SemCreditos } from "@/lib/credits";
 import { rateLimit } from "@/lib/ratelimit";
 import { audit } from "@/lib/audit";
+import { copiarFigurasDosItens } from "@/lib/figuras";
 import { tagValida, TAGS_PADRAO, type VersaoSugerida } from "@/lib/adaptar";
 import { plain } from "@/lib/core/richtext";
 
@@ -79,11 +80,13 @@ export async function gerarVersoesAction(assessmentId: string, versoes: VersaoEs
       orgId: a.orgId, classId: a.classId, ownerId: ctx.user.id, title: `${a.title} — ${nome}`.slice(0, 140), scope: a.scope, totalPoints: a.totalPoints, durationMin: a.durationMin, wantedCount: a.wantedCount, filters: a.filters,
       layout: { ...(a.layout ?? {}), adaptation: { de: a.id, nome, para: String(v.para ?? "").slice(0, 60) || undefined, tags, bigFont: !!v.fonteGrande } },
     }).returning();
-    await db.insert(assessmentItems).values(items.map(({ item }, k) => {
+    const novos = await db.insert(assessmentItems).values(items.map(({ item }, k) => {
       const ad = adaptadas.get(k + 1);
       const override: ItemOverride | null = ad ? { ...(item.override ?? {}), statement: ad.enunciado, alternatives: ad.alternativas.map((text, n) => ({ key: "ABCDE"[n], text })) } : item.override ?? null;
       return { assessmentId: b.id, questionId: item.questionId, position: item.position, points: item.points, pinned: item.pinned, reason: item.reason, manual: item.manual, scopeAck: item.scopeAck, override };
-    }));
+    })).returning({ id: assessmentItems.id, position: assessmentItems.position });
+    const porPos = new Map(novos.map((n) => [n.position, n.id]));
+    await copiarFigurasDosItens(items.filter(({ item }) => porPos.has(item.position)).map(({ item }) => ({ de: item.id, para: porPos.get(item.position)! })));
     await audit(ctx.user.id, ctx.org.id, "assessment.adapted", b.id, { from: a.id, tags, adaptadas: adaptadas.size });
     criadas.push({ id: b.id, nome, adaptadas: adaptadas.size, total: items.length });
   }

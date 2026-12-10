@@ -177,7 +177,7 @@ export async function renderExam(snap: Snapshot, opts: ExamOpts): Promise<{ byte
   if (!header.schoolName) d.warnings.push("Cabeçalho da escola não configurado: usando cabeçalho genérico.");
   await drawHeader(d, header, { teacher: opts.teacher, className: opts.className, title: student ? snap.title : `Gabarito — ${snap.title}`, instructions: student ? header.instructions : "Documento do professor. Não distribuir aos alunos.", instructionsRich: student ? snap.instructionsRich : null, student });
 
-  const figs = student ? await figurasComBytes(snap.items.map((it) => it.questionId)) : new Map();
+  const figs = student ? await figurasComBytes(snap.items.filter((it) => it.itemId).map((it) => ({ itemId: it.itemId!, questionId: it.questionId, ocultar: it.ocultar }))) : new Map();
   if (student) {
     const blocksBefore = (pos: number | null) => (snap.blocks ?? []).filter((b) => b.beforePosition === pos);
     for (const [i, it] of snap.items.entries()) {
@@ -185,7 +185,7 @@ export async function renderExam(snap: Snapshot, opts: ExamOpts): Promise<{ byte
       const stmtMk = it.rich?.statement ?? (it.statement ?? "").replace(/\{/g, "{lb}");
       const stmt = `${i + 1}. ${stmtMk}  (${Number(it.points).toLocaleString("pt-BR")} pt)`;
       const altsMk = (it.rich?.alternatives ?? it.alternatives).map((a) => ({ key: a.key, mk: `${a.key}) ${it.rich?.alternatives ? a.text : a.text.replace(/\{/g, "{lb}")}` }));
-      const imgs = (figs.get(it.questionId) ?? []).map((f: { bytes: Buffer; width: number; height: number }) => ({ f, ...ajustar(f.width, f.height, d.width - 20, A4.h * 0.3) }));
+      const imgs = (figs.get(it.itemId ?? "") ?? []).map((f: { bytes: Buffer; width: number; height: number; latex?: boolean }) => ({ f, ...ajustar(f.width, f.height, d.width - 20, A4.h * 0.3, f.latex ? 0.25 : 0.5) }));
       const h = imgs.reduce((s2: number, x: { h: number }) => s2 + x.h + 8, 0) + d.richHeight(stmt, { size: 11 }) + altsMk.reduce((s2, a) => s2 + d.richHeight(a.mk, { size: 11, maxW: d.width - 14, lineGap: 2 }), 0) + 20;
       // As questões fluem do início ao fim da página. Só começa página nova se não couber o mínimo (enunciado + figura + 1ª alternativa).
       const avail = d.y - M.b;

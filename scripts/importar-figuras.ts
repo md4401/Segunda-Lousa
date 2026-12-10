@@ -12,7 +12,7 @@ import { readFileSync, readdirSync, existsSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { neon, neonConfig } from "@neondatabase/serverless";
 import { drizzle } from "drizzle-orm/neon-http";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { questions, questionImages } from "../src/db/schema";
 
 const url = process.env.DATABASE_URL;
@@ -51,7 +51,7 @@ for (const dir of pastas) {
     const m = JSON.parse(l) as { instituicao: string; exam: string; ano: number; fase: string | null; numero: number; imagens: { arquivo: string; w: number; h: number }[] };
     const qid = ids.get(key(banca(m.instituicao), m.exam, m.ano, m.fase ?? null, m.numero));
     if (!qid) { semQuestao++; continue; }
-    await db.delete(questionImages).where(eq(questionImages.questionId, qid));
+    await db.delete(questionImages).where(and(eq(questionImages.questionId, qid), isNull(questionImages.assessmentItemId)));
     await db.insert(questionImages).values(m.imagens.map((im, k) => ({ questionId: qid, position: k, mime: "image/png", width: im.w, height: im.h, data: readFileSync(join(dir, im.arquivo)) })));
     anexadas++; imagens += m.imagens.length; comImagem.add(qid);
   }

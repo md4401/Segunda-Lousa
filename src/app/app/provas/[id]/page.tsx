@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { EditorTabs } from "@/components/editor-tabs";
 import { eq, desc } from "drizzle-orm";
-import { figurasPorQuestao } from "@/lib/figuras";
+import { figurasPorItem } from "@/lib/figuras";
+import { ItemFiguras } from "@/components/item-figuras";
 import { Figuras } from "@/components/figuras";
 import { requireCtx } from "@/lib/session";
 import { loadAssessment } from "@/lib/access";
@@ -35,7 +36,7 @@ export default async function Editor({ params, searchParams }: { params: Promise
     a.classId ? await db.select().from(classes).where(eq(classes.id, a.classId)).limit(1) : [],
     sp.trocar ? await swapAlternatives(id, sp.trocar, a) : [],
     await loadPool(examSubject(items, cls0?.subject), ctx.org.id),
-    await figurasPorQuestao(items.map((i) => i.q.id)),
+    await figurasPorItem(items.map((i) => ({ itemId: i.item.id, questionId: i.q.id, ocultar: i.item.override?.ocultarFiguras }))),
     a.parentId ? getItems(a.parentId) : Promise.resolve(null),
   ]);
   // Conteúdos etiquetados só existem para matemática; nas demais disciplinas a lista vem do acervo liberado, com gabarito.
@@ -107,10 +108,11 @@ export default async function Editor({ params, searchParams }: { params: Promise
               {editing ? (
                 <div id={`q-${item.id}`} className="mt-3"><QuestionEditor key={item.id} assessmentId={id} itemId={item.id} number={idx + 1}
                   statement={ov?.statement ?? (q.statement ?? "").replace(/\{/g, "{lb}")} alternatives={(ov?.alternatives ?? q.alternatives.map((a) => ({ key: a.key, text: a.text.replace(/\{/g, "{lb}") }))).map((a) => a.text)}
-                  answerIndex={Math.max(0, (ov?.alternatives ?? q.alternatives).findIndex((a) => a.key === eff.answer))} difficulty={eff.difficulty} points={Number(item.points)} justify={!!ov?.justify} resolution={ov?.resolution ?? ""} iaOk={aiAvailable()} /></div>
+                  answerIndex={Math.max(0, (ov?.alternatives ?? q.alternatives).findIndex((a) => a.key === eff.answer))} difficulty={eff.difficulty} points={Number(item.points)} justify={!!ov?.justify} resolution={ov?.resolution ?? ""} iaOk={aiAvailable()} />
+                  <ItemFiguras assessmentId={id} itemId={item.id} figs={figMap.get(item.id) ?? []} ocultas={ov?.ocultarFiguras?.length ?? 0} /></div>
               ) : (<>
               {ov?.statement ? <p className="statement mt-2" dangerouslySetInnerHTML={{ __html: toHtml(ov.statement) }} /> : <p className="statement mt-2 whitespace-pre-line">{q.statement}</p>}
-              <Figuras ids={figMap.get(q.id)?.map((f) => f.id)} />
+              <Figuras figs={figMap.get(item.id)} />
               <ol className="mt-2 space-y-1">{(ov?.alternatives ?? q.alternatives).map((alt) => <li key={alt.key} className={`statement text-base ${alt.key === eff.answer ? "font-semibold text-[#0f7a6b]" : ""}`}><strong>{alt.key})</strong> {ov?.alternatives ? <span dangerouslySetInnerHTML={{ __html: toHtml(alt.text) }} /> : alt.text}{alt.key === eff.answer ? <span className="sr-only"> (correta)</span> : null}</li>)}</ol>
               {(ov?.resolution || ov?.justify) && <div className="mt-2 rounded-md bg-surface-2 p-2 text-sm">{ov?.justify && <p><strong>Exige justificativa</strong> (sai com linhas para o aluno escrever).</p>}{ov?.resolution && <><p className="font-semibold">Resolução (só professor)</p><p dangerouslySetInnerHTML={{ __html: toHtml(ov.resolution) }} /></>}</div>}
               <details className="mt-2 text-sm"><summary className="cursor-pointer font-semibold text-brand">Ver detalhes</summary>
