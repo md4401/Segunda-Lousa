@@ -1031,3 +1031,37 @@ a.qchoice-card:hover { border-color: var(--color-brand); box-shadow: 0 14px 32px
 @media (prefers-reduced-motion: reduce) { .tr-esmaecer, .tr-deslizar, .tr-zoom { animation: none; } }
 @keyframes gera-pulso { 0%, 100% { opacity: .35 } 50% { opacity: 1 } }
 .gera-passo[data-s="atual"] .gera-dot { animation: gera-pulso 1.2s infinite; background: var(--color-brand); }
+
+/* ---------- Quiz: movimento (só CSS; respeita prefers-reduced-motion) ---------- */
+@keyframes q-pop { from { opacity: 0; transform: translateY(14px) scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes q-chip { from { opacity: 0; transform: scale(.6); } 60% { transform: scale(1.08); } to { opacity: 1; transform: none; } }
+@keyframes q-correct { 0% { transform: scale(1); } 40% { transform: scale(1.04); box-shadow: 0 0 0 0 rgba(255,255,255,.7); } 100% { transform: scale(1); box-shadow: 0 0 0 14px rgba(255,255,255,0); } }
+@keyframes q-shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+@keyframes q-urgent { 50% { transform: scale(1.18); color: var(--color-danger); } }
+@keyframes q-rank { from { opacity: 0; transform: translateX(-18px); } to { opacity: 1; transform: none; } }
+@keyframes q-fill { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+.quiz-opts li, .quiz-btn { animation: q-pop .45s var(--ease-out) both; }
+.quiz-opts li:nth-child(2), .quiz-btn:nth-child(2) { animation-delay: .07s; }
+.quiz-opts li:nth-child(3), .quiz-btn:nth-child(3) { animation-delay: .14s; }
+.quiz-opts li:nth-child(4), .quiz-btn:nth-child(4) { animation-delay: .21s; }
+.quiz-btn { transition: transform .12s var(--ease-out), filter .15s; }
+.quiz-btn:not(:disabled):hover { filter: brightness(1.08); }
+.quiz-btn:not(:disabled):active { transform: scale(.96); }
+.quiz-opts li { transition: opacity .35s, transform .35s var(--ease-out); }
+.quiz-opts li.ok { animation: q-correct .9s var(--ease-out) both; }
+.quiz-chips li { animation: q-chip .4s var(--ease-out) both; }
+.quiz-rank li { animation: q-rank .5s var(--ease-out) both; }
+.quiz-rank li:nth-child(2) { animation-delay: .08s; } .quiz-rank li:nth-child(3) { animation-delay: .16s; }
+.quiz-rank li:nth-child(4) { animation-delay: .24s; } .quiz-rank li:nth-child(5) { animation-delay: .32s; }
+.quiz-rank li:nth-child(n+6) { animation-delay: .4s; }
+.quiz-timer.urgente { display: inline-block; animation: q-urgent 1s ease-in-out infinite; color: var(--color-danger); }
+.quiz-bar { height: 6px; border-radius: 99px; background: var(--color-brand-tint); overflow: hidden; margin-bottom: .75rem; }
+.quiz-bar > i { display: block; height: 100%; background: var(--color-brand); transform-origin: left; animation: q-fill linear forwards; }
+.quiz-bar.urgente > i { background: var(--color-danger); }
+.qh-podio > div { animation: q-pop .5s var(--ease-out) both; }
+.qh-podio > div:nth-child(2) { animation-delay: .12s; } .qh-podio > div:nth-child(3) { animation-delay: .24s; }
+.quiz-erro { animation: q-shake .45s; }
+@media (prefers-reduced-motion: reduce) {
+  .quiz-opts li, .quiz-btn, .quiz-chips li, .quiz-rank li, .qh-podio > div, .quiz-timer.urgente, .quiz-opts li.ok, .quiz-erro { animation: none !important; }
+  .quiz-bar > i { animation: none !important; transform: none; }
+}

@@ -60,12 +60,13 @@ export function HostPanel({ gameId, code, titulo }: { gameId: string; code: stri
       {s.state !== "lobby" && <p className="quiz-count" aria-live="polite"><b>{nJog}</b> jogador(es){modo === "sobrevivencia" && s.vivos !== null && <> · <b>{s.vivos}</b> vivo(s)</>} · código <b data-testid="codigo-jogo">{code}</b></p>}
       {(s.state === "question" || s.state === "results") && s.pergunta && (
         <section className="card">
-          <div className="flex items-center justify-between"><p className="hint">Pergunta {s.current + 1} de {s.total}</p>{s.state === "question" && <p className="quiz-timer" aria-live="off">{Math.ceil(rest / 1000)} s · {s.respondidas}/{nJog} responderam</p>}</div>
+          <div className="flex items-center justify-between"><p className="hint">Pergunta {s.current + 1} de {s.total}</p>{s.state === "question" && <p className={`quiz-timer${rest <= 5000 ? " urgente" : ""}`} aria-live="off">{Math.ceil(rest / 1000)} s · {s.respondidas}/{nJog} responderam</p>}</div>
+          {s.state === "question" && <div className={`quiz-bar${rest <= 5000 ? " urgente" : ""}`} aria-hidden><i key={s.current} style={{ animationDuration: `${s.pergunta.segundos * 1000}ms`, animationDelay: `-${Math.max(0, s.pergunta.segundos * 1000 - s.pergunta.restanteMs)}ms` }} /></div>}
           <h2 className="my-3 text-2xl">{s.pergunta.texto}</h2>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {s.imagem && <img className="qh-img" src={`/api/quiz/imagem?code=${code}&q=${s.current}`} alt="Imagem da pergunta" />}
-          <ul className="quiz-opts">{s.pergunta.opcoes.map((o, i) => (
-            <li key={i} className={s.state === "results" && s.pergunta!.certa !== i ? "dim" : ""} style={{ background: COR[i] }}><span aria-hidden>{FORMA[i]}</span> {o}{s.state === "results" && <b className="quiz-n">{s.contagem?.[i] ?? 0}{s.pergunta!.certa === i ? " ✓" : ""}</b>}</li>))}</ul>
+          <ul className="quiz-opts" key={s.current}>{s.pergunta.opcoes.map((o, i) => (
+            <li key={i} className={s.state === "results" ? (s.pergunta!.certa !== i ? "dim" : "ok") : ""} style={{ background: COR[i] }}><span aria-hidden>{FORMA[i]}</span> {o}{s.state === "results" && <b className="quiz-n">{s.contagem?.[i] ?? 0}{s.pergunta!.certa === i ? " ✓" : ""}</b>}</li>))}</ul>
           <div className="mt-4 flex gap-3"><button className="btn" disabled={busy} onClick={() => go(() => avancarAction(gameId))} data-testid="avancar">{s.state === "question" ? "Mostrar resposta" : s.current + 1 >= s.total ? "Ver resultado final" : "Próxima pergunta"}</button></div>
         </section>)}
       {(s.state === "results" || s.state === "ended") && comPontos && (
