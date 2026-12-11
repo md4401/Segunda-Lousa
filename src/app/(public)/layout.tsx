@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Logo } from "@/components/logo";
 import { getSession } from "@/lib/session";
+import { CookieNotice } from "@/components/landing/cookie-notice";
 import { SiteFooter } from "@/components/landing/site-footer";
 
 export default async function PublicLayout({ children }: { children: React.ReactNode }) {
@@ -34,6 +35,7 @@ export default async function PublicLayout({ children }: { children: React.React
       </header>
       <main id="conteudo">{children}</main>
       <SiteFooter />
+      <CookieNotice />
     </>
   );
 }
