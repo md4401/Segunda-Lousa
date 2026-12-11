@@ -24,13 +24,13 @@ export default function Home() {
       <ScrollFX />
 
       {/* HERO — a tese: o filtro de conteúdo ao vivo */}
-      <section className="relative -mt-20 overflow-hidden pb-16 pt-32 md:pb-24 md:pt-44">
+      <section className="relative -mt-20 flex min-h-[calc(100svh+5rem)] flex-col justify-center overflow-hidden pb-10 pt-28 md:pb-16 md:pt-32">
         <div aria-hidden className="pointer-events-none absolute inset-0">
           <div data-parallax="0.25" className="absolute -left-32 -top-24 h-[34rem] w-[34rem] rounded-full bg-[radial-gradient(circle,#BCD3FF_0%,transparent_65%)] opacity-90" />
           <div data-parallax="-0.15" className="absolute -right-24 top-24 h-[30rem] w-[30rem] rounded-full bg-[radial-gradient(circle,#D6E4FF_0%,transparent_60%)]" />
           <div className="absolute inset-0 bg-[radial-gradient(#C9D6F2_1px,transparent_1px)] [background-size:22px_22px] [mask-image:linear-gradient(to_bottom,black,transparent_75%)] opacity-60" />
         </div>
-        <div className="relative mx-auto grid max-w-6xl 2xl:max-w-[88rem] items-center gap-14 px-4 lg:grid-cols-[1.05fr_1fr] 2xl:gap-24">
+        <div className="relative mx-auto grid w-full max-w-6xl 2xl:max-w-[88rem] items-center gap-14 px-4 lg:grid-cols-[1.05fr_1fr] 2xl:gap-24">
           <div className="text-center lg:text-left">
             <h1 className="reveal text-[2.25rem] font-extrabold leading-[1.06] md:text-[3.5rem] 2xl:text-[4.75rem]" style={{ ["--d" as string]: "80ms" }}>
               Seu domingo não é lugar de{" "}
