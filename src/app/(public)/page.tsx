@@ -70,18 +70,18 @@ export default function Home() {
 
       {/* ANTES E DEPOIS */}
       <section aria-labelledby="diferenca" className="mx-auto mt-10 md:mt-28 max-w-5xl 2xl:max-w-7xl px-4">
-        <h2 id="diferenca" className="reveal display text-center text-3xl md:text-5xl">A diferença na <span className="text-brand">rotina</span></h2>
+        <h2 id="diferenca" className="reveal display text-center text-3xl md:text-5xl">Como fica a sua <span className="text-brand">semana</span></h2>
         <div className="mt-10 grid gap-5 md:grid-cols-2">
           <div className="reveal glass hidden p-7 md:block">
-            <p className="flex items-center gap-3 font-bold"><span aria-hidden className="grid h-8 w-8 place-items-center rounded-lg bg-[#FDECEA] text-[#C0392B]">✕</span>Sem a Segunda Lousa</p>
+            <p className="flex items-center gap-3 font-bold"><span aria-hidden className="grid h-8 w-8 place-items-center rounded-lg bg-[#FDECEA] text-[#C0392B]">✕</span>Hoje, sem a Segunda Lousa</p>
             <ul className="mt-5 space-y-3 text-sm text-ink-soft">
-              {["Garimpar questões em PDFs e sites", "Digitar o gabarito à mão, torcendo para não errar", "Corrigir pilhas de cartões na noite anterior", "Notas espalhadas em planilhas soltas", "Não saber o que a turma errou até a prova seguinte"].map((t) => <li key={t} className="flex gap-3"><span aria-hidden className="text-[#C0392B]">✕</span><span className="line-through decoration-[#C0392B]/50">{t}</span></li>)}
+              {["Domingo à noite garimpando questão em PDFs e sites", "Gabarito digitado à mão, torcendo para não errar", "Pilha de cartões para corrigir na véspera do conselho", "Notas em planilhas soltas e a conta refeita quando o aluno reclama", "Só descobre o que a turma não entendeu na prova seguinte"].map((t) => <li key={t} className="flex gap-3"><span aria-hidden className="text-[#C0392B]">✕</span><span className="line-through decoration-[#C0392B]/50">{t}</span></li>)}
             </ul>
           </div>
           <div className="reveal glass glass-strong p-7 ring-2 ring-brand/70" style={{ ["--d" as string]: "90ms" }}>
-            <p className="flex items-center gap-3 font-bold text-brand-dark"><Check />Com a Segunda Lousa</p>
+            <p className="flex items-center gap-3 font-bold text-brand-dark"><Check />Com a Segunda Lousa na sua semana</p>
             <ul className="mt-5 space-y-3 text-sm">
-              {["Questões reais com banca, edição e gabarito oficial", "Prova e gabarito saem juntos, prontos para imprimir", "Cartão corrigido por foto; você só confirma o que for duvidoso", "Média com a fórmula à vista, na regra da escola", "Acerto por conteúdo mostra o que retomar na próxima aula"].map((t) => <li key={t} className="flex gap-3"><span aria-hidden className="text-brand">✓</span><span>{t}</span></li>)}
+              {["Você diz o que ensinou e recebe um rascunho de prova com questões reais, explicado, para só revisar", "Prova e gabarito saem juntos: você confere e imprime, sem digitar nada", "Fotografa o cartão e só confirma o que ficou duvidoso", "Aluno pergunta da nota? Você mostra a conta, na regra da escola", "Na segunda-feira já sabe o que retomar com a turma"].map((t) => <li key={t} className="flex gap-3"><span aria-hidden className="text-brand">✓</span><span>{t}</span></li>)}
             </ul>
           </div>
         </div>
