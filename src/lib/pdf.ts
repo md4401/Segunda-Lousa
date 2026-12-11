@@ -6,7 +6,8 @@ import fontkit from "@pdf-lib/fontkit";
 import QRCode from "qrcode";
 import type { Snapshot } from "@/lib/assessments";
 import { figurasComBytes, ajustar } from "@/lib/figuras";
-import { topicName } from "@/lib/taxonomy";
+import { topicName, disciplinaDaProva } from "@/lib/taxonomy";
+import { paraFonte } from "@/lib/core/simbolos";
 import { parseMarkup, plain, type Run } from "@/lib/core/richtext";
 
 const FONT_DIR = (pkg: string) => path.join(process.cwd(), "node_modules", "@fontsource", pkg, "files");
@@ -28,19 +29,10 @@ async function loadFonts(doc: PDFDocument) {
   return { sans, sansBold, serif, serifBold, serifItalic, serifBoldItalic };
 }
 
-const FALLBACK: Record<string, string> = { "π": "pi", "√": "raiz", "≤": "<=", "≥": ">=", "≠": "!=", "≈": "~", "∞": "inf", "α": "a", "β": "b", "θ": "teta", "Δ": "delta", "∠": "angulo", "→": "->", "⁵": "^5", "⁴": "^4", "⁶": "^6", "·": "." };
-
 function clean(text: string, font: PDFFont) {
   const set = new Set(font.getCharacterSet());
-  let out = "";
-  for (const ch of text.normalize("NFC").replace(/\r/g, "")) {
-    if (ch === "\n" || ch === "\t") { out += ch === "\t" ? "  " : ch; continue; }
-    if (set.has(ch.codePointAt(0)!)) out += ch;
-    else if (FALLBACK[ch]) out += FALLBACK[ch];
-    else if (ch === " ") out += " ";
-    else out += "?";
-  }
-  return out;
+  const t = text.replace(/\r/g, "").replace(/\t/g, "  ");
+  return paraFonte(t, (cp) => set.has(cp));
 }
 
 function wrap(text: string, font: PDFFont, size: number, maxW: number): string[] {
@@ -152,7 +144,7 @@ async function drawHeader(d: Doc, header: Header, ctx: { teacher?: string; class
     const labels = header.fields?.length ? header.fields : ["Aluno", "Turma", "Data", "Nota"];
     const line = (a: string, b: string) => { d.text(`${a}: ______________________________    ${b}`, { size: 10 }); d.gap(4); };
     const has = (k: string) => labels.includes(k);
-    d.text(`${header.teacherLabel ?? "Professor(a)"}: ${ctx.teacher ?? ""}      Disciplina: ${ctx.subject ?? "Matemática"}      Turma: ${ctx.className ?? "______"}`, { size: 10 });
+    d.text(`${header.teacherLabel ?? "Professor(a)"}: ${ctx.teacher ?? ""}      Disciplina: ${ctx.subject ?? "__________"}      Turma: ${ctx.className ?? "______"}`, { size: 10 });
     d.gap(6);
     if (has("Aluno")) line("Aluno(a)", has("Data") ? "Data: ____/____/______" : "");
     if (has("Nota")) d.text("Nota: ________    Valor total: ________", { size: 10 });
@@ -175,7 +167,7 @@ export async function renderExam(snap: Snapshot, opts: ExamOpts): Promise<{ byte
   const header = (snap.header ?? {}) as Header;
   const student = opts.mode === "student";
   if (!header.schoolName) d.warnings.push("Cabeçalho da escola não configurado: usando cabeçalho genérico.");
-  await drawHeader(d, header, { teacher: opts.teacher, className: opts.className, title: student ? snap.title : `Gabarito — ${snap.title}`, instructions: student ? header.instructions : "Documento do professor. Não distribuir aos alunos.", instructionsRich: student ? snap.instructionsRich : null, student });
+  await drawHeader(d, header, { teacher: opts.teacher, className: opts.className, subject: disciplinaDaProva(snap.items), title: student ? snap.title : `Gabarito — ${snap.title}`, instructions: student ? header.instructions : "Documento do professor. Não distribuir aos alunos.", instructionsRich: student ? snap.instructionsRich : null, student });
 
   const figs = student ? await figurasComBytes(snap.items.filter((it) => it.itemId).map((it) => ({ itemId: it.itemId!, questionId: it.questionId, ocultar: it.ocultar }))) : new Map();
   if (student) {

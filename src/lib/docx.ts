@@ -3,7 +3,7 @@ import { plain as plainOf } from "@/lib/core/richtext";
 import { Document, Packer, Paragraph, TextRun, ImageRun, Footer, AlignmentType, PageNumber } from "docx";
 import { figurasComBytes, ajustar } from "@/lib/figuras";
 import type { Snapshot } from "@/lib/assessments";
-import { topicName } from "@/lib/taxonomy";
+import { topicName, disciplinaDaProva } from "@/lib/taxonomy";
 import { parseMarkup } from "@/lib/core/richtext";
 
 export async function renderDocx(snap: Snapshot, o: { mode: "student" | "teacher"; teacher?: string; className?: string; versionLabel: string }): Promise<Buffer> {
@@ -24,7 +24,7 @@ export async function renderDocx(snap: Snapshot, o: { mode: "student" | "teacher
   const kids: Paragraph[] = [
     p(h.schoolName || "Escola", { bold: true, size: 28 }),
     ...(h.subtitle ? [p(h.subtitle)] : []),
-    p(`Professor(a): ${o.teacher ?? ""}    Turma: ${o.className ?? ""}    Disciplina: Matemática`),
+    p(`Professor(a): ${o.teacher ?? ""}    Turma: ${o.className ?? ""}    Disciplina: ${disciplinaDaProva(snap.items)}`),
     ...(student ? [p("Aluno(a): ______________________________    Data: ____/____/______    Nota: ______")] : []),
     p(student ? snap.title : `Gabarito — ${snap.title}`, { bold: true, size: 30, after: 160 }),
     ...(student && snap.instructionsRich ? [rich(snap.instructionsRich, { italics: true, size: 18, after: 200 })] : student && h.instructions ? [p(h.instructions, { italics: true, size: 18, after: 200 })] : []),

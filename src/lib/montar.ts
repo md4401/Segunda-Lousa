@@ -10,6 +10,8 @@ import { subjectLabel, gradeLabel } from "@/lib/taxonomy";
 import { assessments, assessmentItems } from "@/db/schema";
 import { loadClass } from "@/lib/access";
 import { evenPoints, usedQuestionIdsForClass } from "@/lib/assessments";
+import { temSuspeitaGrave, chaveDuplicata } from "@/lib/core/suspeitas";
+import { figurasPorQuestao } from "@/lib/figuras";
 import { consumeAssembly } from "@/lib/billing";
 import { audit, track } from "@/lib/audit";
 import type { Ctx } from "@/lib/session";
@@ -42,7 +44,11 @@ export async function selecionarPorTemas(i: { orgId: string; temas: string[]; su
   ].filter(Boolean);
   // as candidatas mais relevantes (mais termos batendo) vêm primeiro; o ano só desempata. Assim o corte de 1.500 nunca joga fora as melhores.
   const hits = sql<number>`(${sql.join(termos.slice(0, 30).map((t) => sql`(${questions.searchNorm} ILIKE ${`%${esc(t)}%`})::int`), sql` + `)})`;
-  const pool = await db.select().from(questions).where(and(...cond)).orderBy(desc(hits), desc(questions.year)).limit(1500);
+  const bruto = await db.select().from(questions).where(and(...cond)).orderBy(desc(hits), desc(questions.year)).limit(1500);
+  // fora da montagem: extração com defeito evidente (cabeçalho de caderno no meio, texto corrompido, disciplina trocada, apoio que não veio…).
+  // Questões do próprio professor ou criadas pela IA não passam por esse filtro.
+  const figs = await figurasPorQuestao(bruto.map((q) => q.id));
+  const pool = bruto.filter((q) => q.ownerOrgId || q.origin === "ia" || q.origin === "professor" || !temSuspeitaGrave({ statement: q.statement, alternatives: q.alternatives, subject: q.subject }, { temFigura: (figs.get(q.id)?.length ?? 0) > 0 || !!q.stimulusId }));
 
   // 3) pontuação por tema; escolha alternada entre temas para cobrir todos
   const scored = pool.filter((q) => q.alternatives.length >= 2).map((q) => {
@@ -54,6 +60,9 @@ export async function selecionarPorTemas(i: { orgId: string; temas: string[]; su
     return { q, porTema, base: Math.max(0, ...porTema) + aiHits * 1.5 + fit };
   }).filter((s) => s.base > 0 && (Math.max(...s.porTema) > 0 || extra.length > 0));
   scored.sort((a, b) => b.base - a.base);
+  // a mesma questão extraída mais de uma vez (ou repetida entre provas) entra uma só vez, a de melhor pontuação
+  const vistas = new Set<string>();
+  for (let k = 0; k < scored.length; k++) { const c = chaveDuplicata(scored[k].q); if (vistas.has(c)) scored.splice(k--, 1); else vistas.add(c); }
   const picked: typeof scored = [];
   const taken = new Set<string>(); const stims = new Set<string>();
   const queues = temas.map((_, i) => [...scored].sort((a, b) => b.porTema[i] - a.porTema[i]).filter((s) => s.porTema[i] > 0));
