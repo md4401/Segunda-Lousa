@@ -101,7 +101,7 @@ export default function Home() {
       </section>
 
       {/* COMO FUNCIONA — sticky + scroll linked */}
-      <section id="como-funciona" className="mx-auto mt-10 md:mt-28 max-w-6xl 2xl:max-w-[88rem] scroll-mt-16 md:mt-28 px-4">
+      <section id="como-funciona" className="mx-auto mt-10 md:mt-28 max-w-6xl 2xl:max-w-[88rem] scroll-mt-24 md:mt-28 px-4">
         <div className="reveal mb-6 md:mb-10 max-w-2xl">
           <p className="mono text-sm text-brand">Como funciona</p>
           <h2 className="display mt-2 text-3xl md:text-5xl">Do conteúdo da aula ao gabarito, em quatro passos.</h2>
@@ -110,7 +110,7 @@ export default function Home() {
       </section>
 
       {/* DIA A DIA — o que mais existe além da prova */}
-      <section id="dia-a-dia" className="mx-auto mt-10 md:mt-28 max-w-6xl 2xl:max-w-[88rem] scroll-mt-16 md:mt-28 px-4">
+      <section id="dia-a-dia" className="mx-auto mt-10 md:mt-28 max-w-6xl 2xl:max-w-[88rem] scroll-mt-24 md:mt-28 px-4">
         <div className="reveal mb-6 md:mb-10 max-w-2xl">
           <p className="mono text-sm text-brand">Além da prova</p>
           <h2 className="display mt-2 text-3xl md:text-5xl">A rotina inteira do professor, num só lugar.</h2>
@@ -133,7 +133,7 @@ export default function Home() {
       </section>
 
       {/* RECURSOS — abas */}
-      <section id="recursos" className="mx-auto mt-10 md:mt-28 max-w-6xl 2xl:max-w-[88rem] scroll-mt-16 md:mt-28 px-4">
+      <section id="recursos" className="mx-auto mt-10 md:mt-28 max-w-6xl 2xl:max-w-[88rem] scroll-mt-24 md:mt-28 px-4">
         <div className="reveal mx-auto mb-6 md:mb-10 max-w-2xl text-center">
           <p className="mono text-sm text-brand">Recursos</p>
           <h2 className="display mt-2 text-3xl md:text-5xl">Tudo o que você precisa, <span className="text-brand">num só lugar</span></h2>
@@ -143,7 +143,7 @@ export default function Home() {
       </section>
 
       {/* DISCIPLINAS */}
-      <section id="disciplinas" aria-labelledby="disc-h" className="hidden md:block mx-auto mt-10 md:mt-28 max-w-6xl 2xl:max-w-[88rem] scroll-mt-16 md:mt-28 px-4">
+      <section id="disciplinas" aria-labelledby="disc-h" className="hidden md:block mx-auto mt-10 md:mt-28 max-w-6xl 2xl:max-w-[88rem] scroll-mt-24 md:mt-28 px-4">
         <div className="reveal mx-auto mb-6 md:mb-10 max-w-2xl text-center">
           <p className="mono text-sm text-brand">Disciplinas</p>
           <h2 id="disc-h" className="display mt-2 text-3xl md:text-5xl">Do 6º ano ao Ensino Médio, <span className="text-brand">a sua área</span></h2>
@@ -194,7 +194,7 @@ export default function Home() {
       </section>
 
       {/* PLANOS — preço em vidro */}
-      <section id="planos" aria-labelledby="planos-h" className="relative mt-10 md:mt-28 scroll-mt-16 md:mt-28 overflow-hidden px-4">
+      <section id="planos" aria-labelledby="planos-h" className="relative mt-10 md:mt-28 scroll-mt-24 md:mt-28 overflow-hidden px-4">
         <div aria-hidden className="pointer-events-none absolute left-1/2 top-24 -z-10 h-[30rem] w-[60rem] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse,#C5D7FF_0%,transparent_65%)]" />
         <div className="mx-auto max-w-6xl 2xl:max-w-[88rem]">
           <div className="reveal mx-auto mb-8 md:mb-12 max-w-2xl text-center">
@@ -234,7 +234,7 @@ export default function Home() {
       </section>
 
       {/* FAQ */}
-      <section id="duvidas" aria-labelledby="faq" className="scroll-mt-16 md:mt-28 mx-auto mt-10 md:mt-28 max-w-3xl px-4">
+      <section id="duvidas" aria-labelledby="faq" className="scroll-mt-24 md:mt-28 mx-auto mt-10 md:mt-28 max-w-3xl px-4">
         <h2 id="faq" className="reveal display mb-6 text-center text-3xl md:mb-8 md:text-4xl">Perguntas frequentes</h2>
         <div className="space-y-3">
           {FAQ.map(([q, a], i) => (

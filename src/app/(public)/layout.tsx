@@ -24,7 +24,7 @@ export default async function PublicLayout({ children }: { children: React.React
                   <Link key={h} href={h} className="block rounded-xl px-4 py-3.5 text-base font-medium text-ink no-underline hover:bg-brand-tint">{l}</Link>))}
               </nav>
             </details>
-            {s ?<Link className="btn btn-sm" href="/app">Abrir Segunda Lousa</Link> : (
+            {s ?<Link className="btn btn-sm whitespace-nowrap" href="/app"><span className="sm:hidden">Abrir app</span><span className="hidden sm:inline">Abrir Segunda Lousa</span></Link> : (
               <>
                 <Link className="btn btn-glass btn-sm hidden sm:inline-flex" href="/entrar">Entrar</Link>
                 <Link className="btn btn-sm whitespace-nowrap" href="/criar-conta">Criar conta</Link>
