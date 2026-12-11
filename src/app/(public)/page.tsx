@@ -4,8 +4,8 @@ import { StickySteps } from "@/components/landing/sticky-steps";
 import { FeatureTabs } from "@/components/landing/feature-tabs";
 import { CountUp } from "@/components/landing/count-up";
 import { DemoButton } from "@/components/landing/demo-modal";
-import { Tooltip } from "@/components/ui/tooltip";
-import { PLANS, brl } from "@/lib/core/plans";
+import { Pricing } from "@/components/landing/pricing";
+import { PLANS } from "@/lib/core/plans";
 
 const FAQ: [string, string][] = [
   ["De onde vêm as questões?", "De provas públicas e de acervos autorizados. Cada item mostra banca, edição, caderno, número e gabarito oficial. Itens cujo direito cobre só a consulta aparecem com o link da fonte e não entram na prova."],
@@ -18,7 +18,6 @@ const FAQ: [string, string][] = [
 ];
 
 export default function Home() {
-  const order = ["free", "teacher"] as const;
   return (
     <>
       <ScrollFX />
@@ -198,35 +197,9 @@ export default function Home() {
           <div className="reveal mx-auto mb-8 md:mb-12 max-w-2xl text-center">
             <p className="mono text-sm text-brand">Planos</p>
             <h2 id="planos-h" className="display mt-2 text-3xl md:text-5xl">Comece grátis. Cresça quando a rotina pedir.</h2>
-            <p className="mt-3 text-ink-soft">Valores em fase de validação com professores.</p>
+            <p className="mt-3 text-ink-soft">Valores em fase de validação com professores. Cancele quando quiser.</p>
           </div>
-          <div className="mx-auto grid max-w-4xl items-stretch gap-5 md:grid-cols-2">
-            {order.map((id, i) => {
-              const p = PLANS[id];
-              const featured = id === "teacher";
-              return (
-                <article key={id} aria-labelledby={`plan-${id}`} className={`reveal glass hover-lift relative flex flex-col p-5 md:p-7 ${featured ? "glass-strong ring-2 ring-brand/70 md:-translate-y-3" : ""}`} style={{ ["--d" as string]: `${i * 90}ms` }}>
-                  {featured && <span className="absolute -top-3 left-7 rounded-full bg-brand px-3 py-1 text-xs font-bold text-white shadow">Para quem tem várias turmas</span>}
-                  <h3 id={`plan-${id}`} className="display text-2xl">{p.name}</h3>
-                  <p className="mt-1 text-sm text-ink-soft">{p.blurb}</p>
-                  <p className="display mt-6 text-5xl font-extrabold tracking-tight">
-                    {p.priceCents === null ? <span className="text-3xl">Sob proposta</span> : p.priceCents === 0 ? "R$ 0" : brl(p.priceCents).replace(/\s/, " ")}
-                    {p.priceCents ? <span className="text-base font-medium text-ink-soft">/mês</span> : null}
-                  </p>
-                  <ul className="mt-6 flex-1 space-y-3 text-sm">
-                    <li className="flex items-center gap-2"><Check /><span>{p.assemblies >= 10000 ? "Montagens conforme contrato" : `${p.assemblies} montagens por ciclo`}</span>
-                      <Tooltip text="Conta na primeira gravação de uma prova nova com pelo menos uma questão. Revisar, trocar ou exportar a mesma prova não consome outra."><button type="button" className="grid h-5 w-5 place-items-center rounded-full border border-line text-[11px] font-bold text-ink-soft hover:border-brand hover:text-brand" aria-label="O que é uma montagem assistida">?</button></Tooltip></li>
-                    <li className="flex items-center gap-2"><Check /><span>{p.classes >= 10000 ? "Turmas conforme contrato" : `${p.classes} turma${p.classes > 1 ? "s" : ""} ativa${p.classes > 1 ? "s" : ""}`}</span></li>
-                    <li className="hidden items-center gap-2 md:flex"><Check /><span>{p.cards >= 100000 ? "Correção de cartões em volume" : `${p.cards} cartões corrigidos por ciclo`}</span></li>
-                    <li className="flex items-center gap-2"><Check /><span>PDF do aluno, gabarito e notas</span></li>
-                    <li className={`hidden items-center gap-2 md:flex ${p.features.word ? "" : "text-ink-soft"}`}>{p.features.word ? <Check /> : <Dash />}<span>Word, segunda chamada e correção por foto</span></li>
-                  </ul>
-                  <div className="mt-7">
-                    <Link className={`btn w-full ${featured ? "" : "btn-glass"}`} href="/criar-conta">{id === "free" ? "Começar grátis" : "Assinar o Professor"}</Link>
-                  </div>
-                </article>);
-            })}
-          </div>
+          <Pricing free={PLANS.free as never} teacher={PLANS.teacher as never} />
           <p className="mt-6 text-center text-sm"><Link href="/planos">Comparar planos em detalhe</Link></p>
         </div>
       </section>
@@ -302,7 +275,4 @@ function HeroMockup() {
 
 function Check() {
   return <span aria-hidden className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-brand text-[11px] font-bold text-white">✓</span>;
-}
-function Dash() {
-  return <span aria-hidden className="grid h-5 w-5 shrink-0 place-items-center rounded-full border border-line text-[11px]">–</span>;
 }
