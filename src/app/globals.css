@@ -1065,3 +1065,7 @@ a.qchoice-card:hover { border-color: var(--color-brand); box-shadow: 0 14px 32px
   .quiz-opts li, .quiz-btn, .quiz-chips li, .quiz-rank li, .qh-podio > div, .quiz-timer.urgente, .quiz-opts li.ok, .quiz-erro { animation: none !important; }
   .quiz-bar > i { animation: none !important; transform: none; }
 }
+
+/* "Como funciona": etapas surgem quando a caneta passa (só com .pen-on, ou seja, com JS e movimento permitido) */
+.pen-on .step-li { transition: opacity .6s var(--ease-out), transform .6s var(--ease-out), filter .6s; }
+.pen-on .step-li[data-in="0"] { opacity: .18; transform: translateY(14px); filter: blur(1.5px); }
