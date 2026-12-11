@@ -26,7 +26,7 @@ def cols2(pdf):
                 for l in t.replace('\x0c','').split('\n'):
                     l = l.rstrip(); m = re.match(r'^\s*(QUEST[ÃA]O\s+\d{1,2})\)?\s{2,}(\S.*)$', l, re.I)
                     m2 = None
-                    if MODE == 'dot': m2 = re.match(r'^\s*(\d{2})\.\s+(\S.*)$', l)
+                    if MODE == 'dot': m2 = re.match(r'^\s*(\d{1,2})\.\s+(\S.*)$', l)
                     elif MODE == 'sp': m2 = re.match(r'^\s*(\d{2})\s+([A-ZÁÉÍÓÚÂÊÔÃÕÇ“"(][^\n]*)$', l)
                     elif MODE == 'qd': m2 = re.match(r'^\s*Quest[ãa]o\s+(\d{1,2})\s*[-–]\s*(\S.*)$', l, re.I)
                     if m2 and not (m2.group(1).isdigit() and int(m2.group(1)) in range(expect[0], expect[0] + 4)): m2 = None
@@ -125,7 +125,7 @@ def crops2(pdf, n, outdir, nome, scale=2.2):
             for w in allw:
                 col = 0 if w['x0'] < g else 1
                 if w['x0'] > cmin[col] + 10: continue
-                m = re.fullmatch(r'(\d{2})\.?' if MODE == 'dot' else r'(\d{2})', w['text'])
+                m = re.fullmatch(r'(\d{1,2})\.?' if MODE == 'dot' else r'(\d{2})', w['text'])
                 if not m: continue
                 nxt = [v for v in allw if abs(v['top'] - w['top']) < 7 and v['x0'] > w['x1'] and (v['x0'] < g) == (w['x0'] < g)]
                 if not nxt: continue
