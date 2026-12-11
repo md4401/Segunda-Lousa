@@ -32,23 +32,21 @@ export default function Home() {
         </div>
         <div className="relative mx-auto grid max-w-6xl 2xl:max-w-[88rem] items-center gap-14 px-4 lg:grid-cols-[1.05fr_1fr] 2xl:gap-24">
           <div className="text-center lg:text-left">
-            <h1 className="reveal text-[2.5rem] font-extrabold leading-[1.04] md:text-[3.5rem] 2xl:text-[4.75rem]" style={{ ["--d" as string]: "80ms" }}>
-              A prova que só cobra o que você{" "}
+            <h1 className="reveal text-[2.25rem] font-extrabold leading-[1.06] md:text-[3.5rem] 2xl:text-[4.75rem]" style={{ ["--d" as string]: "80ms" }}>
+              Seu domingo não é lugar de{" "}
               <span className="relative whitespace-nowrap text-brand">
-                ensinou.
+                montar prova.
                 <svg aria-hidden viewBox="0 0 220 18" className="absolute -bottom-2 left-0 w-full" preserveAspectRatio="none"><path d="M3 13 C 60 4, 140 4, 217 10" fill="none" stroke="#8DB6FF" strokeWidth="6" strokeLinecap="round" /></svg>
               </span>
             </h1>
-            <p className="reveal mx-auto mt-5 max-w-2xl text-lg text-ink-soft md:text-xl 2xl:text-2xl lg:mx-0" style={{ ["--d" as string]: "160ms" }}>
-              Questões reais de provas públicas, escolhidas pelo raciocínio que exigem. Você diz o que a turma estudou; a Segunda Lousa monta a prova, separa o gabarito e acompanha a correção até a próxima aula.
+            <p className="reveal mx-auto mt-5 max-w-xl text-base text-ink-soft md:text-xl 2xl:text-2xl lg:mx-0" style={{ ["--d" as string]: "160ms" }}>
+              Garimpar questão, digitar gabarito, corrigir pilha de cartão. A Segunda Lousa faz isso por você, com questões reais de provas públicas, e a prova só cobra o que você ensinou.
             </p>
-            <div className="reveal mt-8 flex flex-wrap items-center justify-center gap-3 lg:justify-start" style={{ ["--d" as string]: "240ms" }}>
+            <div className="reveal mt-7 flex flex-col items-center gap-3 sm:flex-row sm:justify-center lg:justify-start" style={{ ["--d" as string]: "240ms" }}>
               <Link className="btn btn-lg" href="/criar-conta">Criar primeira prova grátis</Link>
-              <DemoButton />
+              <DemoButton label="Agendar demonstração" className="link-btn !text-base" />
             </div>
-            <ul className="reveal mt-6 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-ink-soft lg:justify-start" style={{ ["--d" as string]: "300ms" }}>
-              {["Grátis para começar", "Sem cartão de crédito", "Questões reais com fonte"].map((t) => <li key={t} className="flex items-center gap-2"><Check />{t}</li>)}
-            </ul>
+            <p className="reveal mt-4 text-sm text-ink-soft" style={{ ["--d" as string]: "300ms" }}>Grátis para começar · Sem cartão de crédito</p>
           </div>
           <HeroMockup />
         </div>
