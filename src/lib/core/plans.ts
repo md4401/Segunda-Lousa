@@ -22,3 +22,11 @@ export const effectivePlan = (sub: { plan: PlanId; status: string; periodEnd: Da
   rs<PlanId>("effectivePlan", { plan: sub.plan, status: sub.status, periodEnd: +sub.periodEnd, graceUntil: sub.graceUntil ? +sub.graceUntil : null }, +now);
 
 export const brl = (cents: number) => (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+export type Interval = "mensal" | "anual";
+export const parseInterval = (v: unknown): Interval => (v === "anual" ? "anual" : "mensal");
+/** Anual = 10 mensalidades por 12 meses (2 meses grátis, ~17% de desconto). */
+export const ANNUAL_MONTHS_PAID = 10;
+export const annualPriceCents = () => PLANS.teacher.priceCents! * ANNUAL_MONTHS_PAID;
+/** Dias de acesso liberados por um pagamento (decidido pelo valor pago, nunca por metadados). */
+export const daysForPayment = (amountCents: number) => (amountCents + 1 >= annualPriceCents() ? 365 : 30);

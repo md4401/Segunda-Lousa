@@ -3,9 +3,8 @@ import { ScrollFX } from "@/components/landing/scroll-fx";
 import { StickySteps } from "@/components/landing/sticky-steps";
 import { FeatureTabs } from "@/components/landing/feature-tabs";
 import { CountUp } from "@/components/landing/count-up";
-import { DemoButton } from "@/components/landing/demo-modal";
-import { Tooltip } from "@/components/ui/tooltip";
-import { PLANS, brl } from "@/lib/core/plans";
+import { Pricing } from "@/components/landing/pricing";
+import { PLANS } from "@/lib/core/plans";
 
 const FAQ: [string, string][] = [
   ["De onde vêm as questões?", "De provas públicas e de acervos autorizados. Cada item mostra banca, edição, caderno, número e gabarito oficial. Itens cujo direito cobre só a consulta aparecem com o link da fonte e não entram na prova."],
@@ -18,7 +17,6 @@ const FAQ: [string, string][] = [
 ];
 
 export default function Home() {
-  const order = ["free", "teacher"] as const;
   return (
     <>
       <ScrollFX />
@@ -32,7 +30,8 @@ export default function Home() {
         </div>
         <div className="relative mx-auto grid w-full max-w-6xl 2xl:max-w-[88rem] items-center gap-14 px-4 lg:grid-cols-[1.05fr_1fr] 2xl:gap-24">
           <div className="text-center lg:text-left">
-            <h1 className="reveal text-[2.25rem] font-extrabold leading-[1.06] md:text-[3.5rem] 2xl:text-[4.75rem]" style={{ ["--d" as string]: "80ms" }}>
+            <p className="reveal mb-4 inline-flex rounded-full bg-white/80 px-3 py-1 text-xs font-semibold text-brand-dark ring-1 ring-line lg:hidden">Para professores do 6º ano ao Ensino Médio</p>
+            <h1 className="reveal text-[2.5rem] font-extrabold leading-[1.06] md:text-[3.5rem] 2xl:text-[4.75rem]" style={{ ["--d" as string]: "80ms" }}>
               Seu domingo não é lugar de{" "}
               <span className="relative whitespace-nowrap text-brand">
                 montar prova.
@@ -42,11 +41,11 @@ export default function Home() {
             <p className="reveal mx-auto mt-5 max-w-xl text-base text-ink-soft md:text-xl 2xl:text-2xl lg:mx-0" style={{ ["--d" as string]: "160ms" }}>
               Garimpar questão, digitar gabarito, corrigir pilha de cartão. A Segunda Lousa faz isso por você, com questões reais de provas públicas, e a prova só cobra o que você ensinou.
             </p>
-            <div className="reveal mt-7 flex flex-col items-center gap-3 sm:flex-row sm:justify-center lg:justify-start" style={{ ["--d" as string]: "240ms" }}>
-              <Link className="btn btn-lg" href="/criar-conta">Criar primeira prova grátis</Link>
-              <DemoButton label="Agendar demonstração" className="link-btn !text-base" />
+            <div className="reveal mt-7 flex justify-center lg:justify-start" style={{ ["--d" as string]: "240ms" }}>
+              <Link className="btn btn-lg w-full sm:w-auto" href="/criar-conta">Criar primeira prova grátis</Link>
             </div>
             <p className="reveal mt-4 text-sm text-ink-soft" style={{ ["--d" as string]: "300ms" }}>Grátis para começar · Sem cartão de crédito</p>
+            <MobilePreview />
           </div>
           <HeroMockup />
         </div>
@@ -70,18 +69,18 @@ export default function Home() {
 
       {/* ANTES E DEPOIS */}
       <section aria-labelledby="diferenca" className="mx-auto mt-10 md:mt-28 max-w-5xl 2xl:max-w-7xl px-4">
-        <h2 id="diferenca" className="reveal display text-center text-3xl md:text-5xl">A diferença na <span className="text-brand">rotina</span></h2>
+        <h2 id="diferenca" className="reveal display text-center text-3xl md:text-5xl">Como fica a sua <span className="text-brand">semana</span></h2>
         <div className="mt-10 grid gap-5 md:grid-cols-2">
           <div className="reveal glass hidden p-7 md:block">
-            <p className="flex items-center gap-3 font-bold"><span aria-hidden className="grid h-8 w-8 place-items-center rounded-lg bg-[#FDECEA] text-[#C0392B]">✕</span>Sem a Segunda Lousa</p>
+            <p className="flex items-center gap-3 font-bold"><span aria-hidden className="grid h-8 w-8 place-items-center rounded-lg bg-[#FDECEA] text-[#C0392B]">✕</span>Hoje, sem a Segunda Lousa</p>
             <ul className="mt-5 space-y-3 text-sm text-ink-soft">
-              {["Garimpar questões em PDFs e sites", "Digitar o gabarito à mão, torcendo para não errar", "Corrigir pilhas de cartões na noite anterior", "Notas espalhadas em planilhas soltas", "Não saber o que a turma errou até a prova seguinte"].map((t) => <li key={t} className="flex gap-3"><span aria-hidden className="text-[#C0392B]">✕</span><span className="line-through decoration-[#C0392B]/50">{t}</span></li>)}
+              {["Domingo à noite garimpando questão em PDFs e sites", "Gabarito digitado à mão, torcendo para não errar", "Pilha de cartões para corrigir na véspera do conselho", "Notas em planilhas soltas e a conta refeita quando o aluno reclama", "Só descobre o que a turma não entendeu na prova seguinte"].map((t) => <li key={t} className="flex gap-3"><span aria-hidden className="text-[#C0392B]">✕</span><span className="line-through decoration-[#C0392B]/50">{t}</span></li>)}
             </ul>
           </div>
           <div className="reveal glass glass-strong p-7 ring-2 ring-brand/70" style={{ ["--d" as string]: "90ms" }}>
-            <p className="flex items-center gap-3 font-bold text-brand-dark"><Check />Com a Segunda Lousa</p>
+            <p className="flex items-center gap-3 font-bold text-brand-dark"><Check />Com a Segunda Lousa na sua semana</p>
             <ul className="mt-5 space-y-3 text-sm">
-              {["Questões reais com banca, edição e gabarito oficial", "Prova e gabarito saem juntos, prontos para imprimir", "Cartão corrigido por foto; você só confirma o que for duvidoso", "Média com a fórmula à vista, na regra da escola", "Acerto por conteúdo mostra o que retomar na próxima aula"].map((t) => <li key={t} className="flex gap-3"><span aria-hidden className="text-brand">✓</span><span>{t}</span></li>)}
+              {["Você diz o que ensinou e recebe um rascunho de prova com questões reais, explicado, para só revisar", "Prova e gabarito saem juntos: você confere e imprime, sem digitar nada", "Fotografa o cartão e só confirma o que ficou duvidoso", "Aluno pergunta da nota? Você mostra a conta, na regra da escola", "Na segunda-feira já sabe o que retomar com a turma"].map((t) => <li key={t} className="flex gap-3"><span aria-hidden className="text-brand">✓</span><span>{t}</span></li>)}
             </ul>
           </div>
         </div>
@@ -198,35 +197,9 @@ export default function Home() {
           <div className="reveal mx-auto mb-8 md:mb-12 max-w-2xl text-center">
             <p className="mono text-sm text-brand">Planos</p>
             <h2 id="planos-h" className="display mt-2 text-3xl md:text-5xl">Comece grátis. Cresça quando a rotina pedir.</h2>
-            <p className="mt-3 text-ink-soft">Valores em fase de validação com professores.</p>
+            <p className="mt-3 text-ink-soft">Valores em fase de validação com professores. Cancele quando quiser.</p>
           </div>
-          <div className="mx-auto grid max-w-4xl items-stretch gap-5 md:grid-cols-2">
-            {order.map((id, i) => {
-              const p = PLANS[id];
-              const featured = id === "teacher";
-              return (
-                <article key={id} aria-labelledby={`plan-${id}`} className={`reveal glass hover-lift relative flex flex-col p-5 md:p-7 ${featured ? "glass-strong ring-2 ring-brand/70 md:-translate-y-3" : ""}`} style={{ ["--d" as string]: `${i * 90}ms` }}>
-                  {featured && <span className="absolute -top-3 left-7 rounded-full bg-brand px-3 py-1 text-xs font-bold text-white shadow">Para quem tem várias turmas</span>}
-                  <h3 id={`plan-${id}`} className="display text-2xl">{p.name}</h3>
-                  <p className="mt-1 text-sm text-ink-soft">{p.blurb}</p>
-                  <p className="display mt-6 text-5xl font-extrabold tracking-tight">
-                    {p.priceCents === null ? <span className="text-3xl">Sob proposta</span> : p.priceCents === 0 ? "R$ 0" : brl(p.priceCents).replace(/\s/, " ")}
-                    {p.priceCents ? <span className="text-base font-medium text-ink-soft">/mês</span> : null}
-                  </p>
-                  <ul className="mt-6 flex-1 space-y-3 text-sm">
-                    <li className="flex items-center gap-2"><Check /><span>{p.assemblies >= 10000 ? "Montagens conforme contrato" : `${p.assemblies} montagens por ciclo`}</span>
-                      <Tooltip text="Conta na primeira gravação de uma prova nova com pelo menos uma questão. Revisar, trocar ou exportar a mesma prova não consome outra."><button type="button" className="grid h-5 w-5 place-items-center rounded-full border border-line text-[11px] font-bold text-ink-soft hover:border-brand hover:text-brand" aria-label="O que é uma montagem assistida">?</button></Tooltip></li>
-                    <li className="flex items-center gap-2"><Check /><span>{p.classes >= 10000 ? "Turmas conforme contrato" : `${p.classes} turma${p.classes > 1 ? "s" : ""} ativa${p.classes > 1 ? "s" : ""}`}</span></li>
-                    <li className="hidden items-center gap-2 md:flex"><Check /><span>{p.cards >= 100000 ? "Correção de cartões em volume" : `${p.cards} cartões corrigidos por ciclo`}</span></li>
-                    <li className="flex items-center gap-2"><Check /><span>PDF do aluno, gabarito e notas</span></li>
-                    <li className={`hidden items-center gap-2 md:flex ${p.features.word ? "" : "text-ink-soft"}`}>{p.features.word ? <Check /> : <Dash />}<span>Word, segunda chamada e correção por foto</span></li>
-                  </ul>
-                  <div className="mt-7">
-                    <Link className={`btn w-full ${featured ? "" : "btn-glass"}`} href="/criar-conta">{id === "free" ? "Começar grátis" : "Assinar o Professor"}</Link>
-                  </div>
-                </article>);
-            })}
-          </div>
+          <Pricing free={PLANS.free as never} teacher={PLANS.teacher as never} />
           <p className="mt-6 text-center text-sm"><Link href="/planos">Comparar planos em detalhe</Link></p>
         </div>
       </section>
@@ -259,6 +232,22 @@ export default function Home() {
         </div>
       </section>
     </>
+  );
+}
+
+/** Prévia compacta para o celular: prova montada com gabarito, sem ocupar a altura do topo. */
+function MobilePreview() {
+  return (
+    <figure className="reveal mx-auto mt-8 w-full max-w-sm text-left md:hidden" style={{ ["--d" as string]: "360ms" }}>
+      <div className="glass glass-strong p-4 shadow-xl">
+        <div className="flex items-center justify-between gap-2"><p className="display text-sm">Avaliação de Matemática · 9º ano</p><span className="rounded-full bg-ok-tint px-2 py-0.5 text-[11px] font-bold text-ok">Gabarito pronto</span></div>
+        <ul className="mt-3 divide-y divide-line text-sm">
+          {[["Equações do 2º grau", "Fuvest 2019 · Q12"], ["Descontos sucessivos", "Uerj 2025 · Q7"], ["Porcentagem", "Comvest 2021 · Q30"]].map(([t, f], k) => (
+            <li key={t} className="flex items-center gap-3 py-2"><span aria-hidden className="grid h-6 w-6 shrink-0 place-items-center rounded-md bg-brand text-[11px] font-bold text-white">{k + 1}</span><span className="min-w-0"><b className="block truncate">{t}</b><span className="mono text-[11px] text-ink-soft">{f}</span></span></li>))}
+        </ul>
+      </div>
+      <figcaption className="mt-2 text-center text-[11px] text-ink-soft">Exemplo ilustrativo</figcaption>
+    </figure>
   );
 }
 
@@ -302,7 +291,4 @@ function HeroMockup() {
 
 function Check() {
   return <span aria-hidden className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-brand text-[11px] font-bold text-white">✓</span>;
-}
-function Dash() {
-  return <span aria-hidden className="grid h-5 w-5 shrink-0 place-items-center rounded-full border border-line text-[11px]">–</span>;
 }

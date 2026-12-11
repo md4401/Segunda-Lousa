@@ -5,6 +5,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { demoRequests, classes } from "@/db/schema";
 import { requireCtx } from "@/lib/session";
+import { parseInterval } from "@/lib/core/plans";
 import { can } from "@/lib/core/permissions";
 import { startCheckout, cancelAtPeriodEnd, reactivate } from "@/lib/billing-provider";
 import { audit } from "@/lib/audit";
@@ -15,10 +16,10 @@ async function authorizedBilling() {
   return ctx;
 }
 
-export async function checkoutAction() {
+export async function checkoutAction(interval: string) {
   const ctx = await authorizedBilling();
   if (ctx.org.kind === "school") redirect("/app/plano?erro=" + encodeURIComponent("Escolas contratam por proposta."));
-  const r = await startCheckout(ctx.org.id, ctx.user.email);
+  const r = await startCheckout(ctx.org.id, ctx.user.email, parseInterval(interval));
   if ("error" in r) redirect("/app/plano?erro=" + encodeURIComponent(r.error));
   await audit(ctx.user.id, ctx.org.id, "billing.checkout");
   redirect("url" in r ? r.url : "/app/plano?ok=1");
