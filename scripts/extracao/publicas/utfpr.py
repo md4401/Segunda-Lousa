@@ -142,11 +142,11 @@ def crops2(pdf, n, outdir, nome, scale=2.2):
                 hc = [h for h in hs if h[1] == col]; top_lim, bot_lim = 30.0, H - 30.0
                 if open_:
                     first = hc[0][2] if hc else bot_lim
-                    segs.append((pi, x0, x1, top_lim, uepg.trim(p, x0, x1, top_lim, first - 2))); open_ = not hc
+                    segs.append((pi, x0, x1, top_lim, uepg.trim(p, x0, x1, top_lim, first - 10))); open_ = not hc
                 for k, h in enumerate(hc):
                     if h[0] == n:
-                        end = hc[k+1][2] - 2 if k+1 < len(hc) else bot_lim
-                        segs.append((pi, x0, x1, h[2] - 4, uepg.trim(p, x0, x1, h[2] - 4, end)))
+                        end = hc[k+1][2] - 10 if k+1 < len(hc) else bot_lim
+                        segs.append((pi, x0, x1, h[2] - 12, uepg.trim(p, x0, x1, h[2] - 12, end)))
                         if k+1 < len(hc): return uepg.render(doc, segs, outdir, nome, scale)
                         open_ = True
     return uepg.render(doc, segs, outdir, nome, scale)
