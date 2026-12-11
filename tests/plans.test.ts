@@ -50,3 +50,15 @@ describe("SA-02 permissões", () => {
     expect(can("teacher", "org.invite")).toBe(false);
   });
 });
+
+import { annualPriceCents, daysForPayment, parseInterval } from "../src/lib/core/plans";
+describe("plano anual", () => {
+  it("anual = 10 mensalidades", () => expect(annualPriceCents()).toBe(PLANS.teacher.priceCents! * 10));
+  it("dias liberados pelo valor pago", () => {
+    expect(daysForPayment(PLANS.teacher.priceCents!)).toBe(30);
+    expect(daysForPayment(annualPriceCents())).toBe(365);
+    expect(daysForPayment(annualPriceCents() - 1)).toBe(365);
+    expect(daysForPayment(annualPriceCents() - 500)).toBe(30);
+  });
+  it("intervalo inválido vira mensal", () => { expect(parseInterval("anual")).toBe("anual"); expect(parseInterval("x")).toBe("mensal"); });
+});

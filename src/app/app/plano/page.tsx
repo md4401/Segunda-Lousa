@@ -2,7 +2,7 @@ import Link from "next/link";
 import { eq, desc } from "drizzle-orm";
 import { requireCtx } from "@/lib/session";
 import { planInfo } from "@/lib/billing";
-import { PLANS, brl } from "@/lib/core/plans";
+import { PLANS, brl, annualPriceCents } from "@/lib/core/plans";
 import { providerName } from "@/lib/billing-provider";
 import { db } from "@/db";
 import { invoices } from "@/db/schema";
@@ -55,7 +55,11 @@ export default async function Plano({ searchParams }: { searchParams: Promise<{ 
               {prov === "none" ? (
                 <form action={requestContractAction} className="mt-3"><p className="hint mb-2">O pagamento online ainda não está ativo neste ambiente. Registre o interesse e avisaremos.</p><button className="btn" type="submit">Solicitar contratação</button></form>
               ) : (
-                <form action={checkoutAction} className="mt-3"><button className="btn" type="submit">Contratar plano Professor</button></form>)}</div>)}
+                <div className="mt-3 flex flex-wrap items-center gap-3">
+                  <form action={checkoutAction.bind(null, "anual")}><button className="btn" type="submit">Contratar anual — {brl(annualPriceCents())}/ano</button></form>
+                  <form action={checkoutAction.bind(null, "mensal")}><button className="btn btn-ghost" type="submit">Contratar mensal — {brl(PLANS.teacher.priceCents!)}/mês</button></form>
+                  <p className="hint w-full">Anual: 12 meses pelo preço de 10 (2 meses grátis, cerca de 17% de desconto){prov === "mercadopago" ? ", em um único pagamento que libera 12 meses" : ""}.</p>
+                </div>)}</div>)}
         </section>)}
       {ctx.org.kind === "school" && <section className="card"><h2 className="mb-2 text-lg">Contrato escolar</h2><p className="text-sm">Demonstração, proposta, aceite, licenças, faturamento acordado e renovação são tratados por contrato. {canBill ? "Fale com a Segunda Lousa para ajustar licenças." : "Somente o responsável autorizado administra a cobrança e alterações comerciais."}</p>{canBill && <form action={requestContractAction} className="mt-2"><button className="btn btn-ghost" type="submit">Solicitar ajuste de contrato</button></form>}</section>}
       <section className="card"><h2 className="mb-2 text-lg">Histórico de cobranças</h2>{inv.length === 0 ? <p className="text-sm text-ink-soft">Nenhuma cobrança.</p> : <table className="t"><thead><tr><th>Data</th><th>Descrição</th><th>Valor</th><th>Situação</th></tr></thead><tbody>{inv.map((i) => <tr key={i.id}><td>{fmtDate(i.createdAt)}</td><td>{i.description}</td><td>{brl(i.amountCents)}</td><td><span className={`badge ${i.status === "paid" ? "" : "badge-danger"}`}>{i.status === "paid" ? "paga" : i.status === "failed" ? "falhou" : "aberta"}</span></td></tr>)}</tbody></table>}</section>
