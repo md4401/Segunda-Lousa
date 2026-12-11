@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Logo } from "@/components/logo";
 import { getSession } from "@/lib/session";
+import { SiteFooter } from "@/components/landing/site-footer";
 
 export default async function PublicLayout({ children }: { children: React.ReactNode }) {
   const s = await getSession();
@@ -32,6 +33,7 @@ export default async function PublicLayout({ children }: { children: React.React
         </div>
       </header>
       <main id="conteudo">{children}</main>
+      <SiteFooter />
     </>
   );
 }
