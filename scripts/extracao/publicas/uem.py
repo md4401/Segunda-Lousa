@@ -2,7 +2,7 @@ import re, sys, os
 sys.path.insert(0, '/tmp/w/scripts')
 import uepg, pdfplumber, pypdfium2 as pdfium
 from PIL import Image
-QH = re.compile(r'^Quest[ãa]o\s+(\d{1,2})\s*[—–\-_]*\s*$')
+QH = re.compile(r'^[—–\-_\s]*Quest[ãa]o\s+(\d{1,2})\s*[—–\-_\s]*$')
 ITEM = re.compile(r'^\s*(01|02|04|08|16)\)\s*(.*)$')
 LEIA = re.compile(r'^(Leia|Observe|Analise|Considere|Com base|Texto\s+\d+|Os textos|O texto|A charge|A tirinha|A figura)\b', re.I)
 RNG = re.compile(r'quest(?:ões|ao|ão) (?:de )?(\d{1,2})\s*(?:a|e|à)\s*(\d{1,2})', re.I)
