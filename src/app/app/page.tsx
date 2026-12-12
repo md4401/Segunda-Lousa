@@ -106,7 +106,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
   return (
     <div className="space-y-5">
       <div className="inicio-head">
-        <div><h1>{greet}, {ctx.user.name.split(" ")[0]}! <span aria-hidden>👋</span></h1><p className="capitalize-first">{today} · {ctx.org.name}{ctx.org.city ? ` · ${ctx.org.city}/${ctx.org.uf}` : ""}</p></div>
+        <div><h1>{greet}, {ctx.user.name.split(" ")[0]}</h1><p className="capitalize-first">{today} · {ctx.org.name}{ctx.org.city ? ` · ${ctx.org.city}/${ctx.org.uf}` : ""}</p></div>
         {staffView && <Link className="btn" href="/app/provas/montar" data-testid="criar-prova">+ Criar prova</Link>}
       </div>
       {sp.novo && cls.length > 0 && (

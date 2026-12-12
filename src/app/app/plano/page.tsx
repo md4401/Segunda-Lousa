@@ -51,7 +51,12 @@ export default async function Plano({ searchParams }: { searchParams: Promise<{ 
             <div className="space-y-3"><p className="text-sm">Você está no plano Professor ({brl(PLANS.teacher.priceCents!)}/mês). Cancelando, os benefícios continuam até o fim do ciclo pago e depois você volta ao plano gratuito (1 turma ativa; 3 montagens; sem Word/segunda chamada). O histórico continua consultável e exportável.</p>
               {sub.cancelAtPeriodEnd ? <form action={reactivateAction}><button className="btn" type="submit">Reativar assinatura</button></form> : <form action={cancelAction}><button className="btn btn-ghost" type="submit">Cancelar assinatura</button></form>}</div>
           ) : (
-            <div><p className="text-sm">Plano <strong>Professor</strong>: {brl(PLANS.teacher.priceCents!)}/mês, {prov === "mercadopago" ? "pagamento por Pix, cartão ou boleto via Mercado Pago; cada pagamento libera 30 dias." : "cobrança mensal recorrente, renovação automática."} Inclui 30 montagens/ciclo, até 12 turmas, 350 cartões/ciclo, Word editável, segunda chamada, importação por foto e relatórios avançados. Cancelamento a qualquer momento em Plano e cobrança; você mantém o acesso até o fim do ciclo pago.</p>
+            <div>
+              <p className="text-sm"><strong>Plano Professor</strong> · {brl(PLANS.teacher.priceCents!)}/mês{prov === "mercadopago" ? " · Pix, cartão ou boleto via Mercado Pago (cada pagamento mensal libera 30 dias)" : " · cobrança recorrente, renovação automática"}</p>
+              <ul className="mt-3 grid gap-1.5 text-sm sm:grid-cols-2">
+                {["30 montagens de prova por ciclo", "Até 12 turmas", "350 cartões corrigidos por ciclo", "Word editável e segunda chamada", "Importação por foto", "Relatórios avançados"].map((t) => <li key={t} className="flex gap-2"><span aria-hidden className="text-ok">✓</span>{t}</li>)}
+              </ul>
+              <p className="hint mt-3">Cancele quando quiser em Plano e cobrança; o acesso continua até o fim do ciclo pago.</p>
               {prov === "none" ? (
                 <form action={requestContractAction} className="mt-3"><p className="hint mb-2">O pagamento online ainda não está ativo neste ambiente. Registre o interesse e avisaremos.</p><button className="btn" type="submit">Solicitar contratação</button></form>
               ) : (
