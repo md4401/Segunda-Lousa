@@ -30,16 +30,24 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const role = ctx.org.role;
   const teacherLike = role !== "admin";
   const groups: { label?: string; items: Item[] }[] = [
-    { items: [
-      { href: "/app", label: "Início", icon: "home" },
+    { items: [{ href: "/app", label: "Início", icon: "home" }] },
+    { label: "Dia a dia", items: [
       ...(teacherLike ? [{ href: "/app/meu-dia", label: "Meu dia", icon: "agenda" as const }] : []),
-      { href: "/app/turmas", label: "Turmas", icon: "turmas" },
-      ...(teacherLike ? [{ href: "/app/notas", label: "Notas", icon: "nota" as const }, { href: "/app/frequencia", label: "Frequência", icon: "chamada" as const }, { href: "/app/provas", label: "Provas", icon: "prova" as const }, { href: "/app/planos-de-aula", label: "Planos de aula", icon: "material" as const }, { href: "/app/apresentacoes", label: "Apresentações", icon: "slides" as const }, { href: "/app/biblioteca", label: "Biblioteca", icon: "banco" as const }, { href: "/app/quiz", label: "Quiz ao vivo", icon: "quiz" as const }] : []),
       { href: "/app/agenda", label: "Agenda", icon: "agenda" },
-      ...(teacherLike ? [{ href: "/app/assistente", label: "GizIA", icon: "assistente" as const }] : []),
       { href: "/app/chat", label: `Mensagens${msgs ? ` (${msgs})` : ""}`, icon: "chat" },
-      ...(ctx.user.isStaff ? [{ href: "/admin", label: "Área interna", icon: "interno" as const }] : []),
     ] },
+    { label: "Turmas", items: [
+      { href: "/app/turmas", label: "Turmas", icon: "turmas" },
+      ...(teacherLike ? [{ href: "/app/frequencia", label: "Frequência", icon: "chamada" as const }, { href: "/app/notas", label: "Notas", icon: "nota" as const }] : []),
+    ] },
+    ...(teacherLike ? [{ label: "Provas e aulas", items: [
+      { href: "/app/provas", label: "Provas", icon: "prova" as const },
+      { href: "/app/biblioteca", label: "Biblioteca", icon: "banco" as const },
+      { href: "/app/planos-de-aula", label: "Planos de aula", icon: "material" as const },
+      { href: "/app/apresentacoes", label: "Apresentações", icon: "slides" as const },
+      { href: "/app/quiz", label: "Quiz ao vivo", icon: "quiz" as const },
+    ] }, { label: "Assistente", items: [{ href: "/app/assistente", label: "GizIA", icon: "assistente" as const }] }] : []),
+    ...(ctx.user.isStaff ? [{ label: "Equipe", items: [{ href: "/admin", label: "Área interna", icon: "interno" as const }] }] : []),
   ];
   const items: Item[] = groups.flatMap((g) => g.items);
   // Celular: quatro destinos principais ao alcance do polegar; o resto em "Mais".
@@ -100,7 +108,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
       <div className="min-w-0">
         <div className="topbar no-print hidden sm:flex">
-          <p className="min-w-0 truncate text-sm text-ink-soft">{ctx.org.name} · {ROLE_LABEL[role]}</p>
+          <p className="min-w-0 truncate text-sm text-ink-soft lg:invisible">{ctx.org.name} · {ROLE_LABEL[role]}</p>
           {ctx.orgs.length > 1 && (
             <form action={switchOrgAction} className="flex items-center gap-1 lg:hidden">
               <label htmlFor="org-top" className="sr-only">Escola ativa</label>
