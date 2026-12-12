@@ -39,7 +39,7 @@ export default function Home() {
               </span>
             </h1>
             <p className="reveal mx-auto mt-5 max-w-xl text-base text-ink-soft md:text-xl 2xl:text-2xl lg:mx-0" style={{ ["--d" as string]: "160ms" }}>
-              Garimpar questão, digitar gabarito, corrigir pilha de cartão. A Segunda Lousa faz isso por você, com questões reais de provas públicas, e a prova só cobra o que você ensinou.
+              Questões reais de provas públicas, gabarito pronto e correção de cartões. A prova só cobra o que você ensinou.
             </p>
             <div className="reveal mt-7 flex justify-center lg:justify-start" style={{ ["--d" as string]: "240ms" }}>
               <Link className="btn btn-lg w-full sm:w-auto" href="/criar-conta">Criar primeira prova grátis</Link>
@@ -235,18 +235,29 @@ export default function Home() {
   );
 }
 
-/** Prévia compacta para o celular: prova montada com gabarito, sem ocupar a altura do topo. */
+/** Prévia para o celular: folha de prova de verdade (cabeçalho, questões e alternativas). Conteúdo ilustrativo. */
 function MobilePreview() {
   return (
     <figure className="reveal mx-auto mt-8 w-full max-w-sm text-left md:hidden" style={{ ["--d" as string]: "360ms" }}>
-      <div className="glass glass-strong p-4 shadow-xl">
-        <div className="flex items-center justify-between gap-2"><p className="display text-sm">Avaliação de Matemática · 9º ano</p><span className="rounded-full bg-ok-tint px-2 py-0.5 text-[11px] font-bold text-ok">Gabarito pronto</span></div>
-        <ul className="mt-3 divide-y divide-line text-sm">
-          {[["Equações do 2º grau", "Fuvest 2019 · Q12"], ["Descontos sucessivos", "Uerj 2025 · Q7"], ["Porcentagem", "Comvest 2021 · Q30"]].map(([t, f], k) => (
-            <li key={t} className="flex items-center gap-3 py-2"><span aria-hidden className="grid h-6 w-6 shrink-0 place-items-center rounded-md bg-brand text-[11px] font-bold text-white">{k + 1}</span><span className="min-w-0"><b className="block truncate">{t}</b><span className="mono text-[11px] text-ink-soft">{f}</span></span></li>))}
-        </ul>
+      <div className="relative">
+        <div aria-hidden className="absolute inset-x-3 -bottom-2 h-6 rounded-b-md bg-white/70 shadow-md ring-1 ring-line" />
+        <div className="relative max-h-[21rem] overflow-hidden rounded-md bg-white p-4 shadow-xl ring-1 ring-line" style={{ fontFamily: "Georgia, serif" }}>
+          <p className="text-center text-[11px] font-bold uppercase tracking-wide">Escola de demonstração</p>
+          <p className="text-center text-[10px] text-ink-soft">Avaliação de Matemática · 9º ano · Bimestre 2</p>
+          <div className="mt-2 grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 border-y border-ink/60 py-1.5 text-[10px]">
+            <span>Nome: <span className="inline-block w-28 border-b border-ink/50 align-bottom">&nbsp;</span></span><span>Turma: 9ºA</span>
+            <span>Data: ___/___/_____</span><span>Nota: ______</span>
+          </div>
+          <ol className="mt-3 space-y-3 text-[12px] leading-snug">
+            <li><p><b>1.</b> (Fuvest 2019) As raízes da equação x² − 5x + 6 = 0 são:</p>
+              <p className="mt-1 grid grid-cols-2 gap-x-3 text-[11px]"><span>a) 1 e 6</span><span>b) 2 e 3</span><span>c) −2 e −3</span><span>d) 0 e 5</span></p></li>
+            <li><p><b>2.</b> (Uerj 2025) Dois descontos sucessivos de 10% equivalem a um desconto único de:</p>
+              <p className="mt-1 grid grid-cols-2 gap-x-3 text-[11px]"><span>a) 20%</span><span>b) 19%</span><span>c) 18%</span><span>d) 15%</span></p></li>
+          </ol>
+          <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-white to-transparent" />
+        </div>
       </div>
-      <figcaption className="mt-2 text-center text-[11px] text-ink-soft">Exemplo ilustrativo</figcaption>
+      <figcaption className="mt-3 flex items-center justify-center gap-2 text-[11px] text-ink-soft"><span className="rounded-full bg-ok-tint px-2 py-0.5 font-bold text-ok">Gabarito pronto</span>Exemplo ilustrativo</figcaption>
     </figure>
   );
 }

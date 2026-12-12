@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Logo } from "@/components/logo";
 import { getSession } from "@/lib/session";
+import { CookieNotice } from "@/components/landing/cookie-notice";
 import { SiteFooter } from "@/components/landing/site-footer";
 
 export default async function PublicLayout({ children }: { children: React.ReactNode }) {
@@ -24,7 +25,7 @@ export default async function PublicLayout({ children }: { children: React.React
                   <Link key={h} href={h} className="block rounded-xl px-4 py-3.5 text-base font-medium text-ink no-underline hover:bg-brand-tint">{l}</Link>))}
               </nav>
             </details>
-            {s ?<Link className="btn btn-sm whitespace-nowrap" href="/app"><span className="sm:hidden">Abrir app</span><span className="hidden sm:inline">Abrir Segunda Lousa</span></Link> : (
+            {s ?<Link className="btn btn-sm btn-ghost whitespace-nowrap" href="/app"><span className="sm:hidden">Abrir app</span><span className="hidden sm:inline">Abrir Segunda Lousa</span></Link> : (
               <>
                 <Link className="btn btn-glass btn-sm hidden sm:inline-flex" href="/entrar">Entrar</Link>
                 <Link className="btn btn-sm whitespace-nowrap" href="/criar-conta">Criar conta</Link>
@@ -34,6 +35,7 @@ export default async function PublicLayout({ children }: { children: React.React
       </header>
       <main id="conteudo">{children}</main>
       <SiteFooter />
+      <CookieNotice />
     </>
   );
 }
